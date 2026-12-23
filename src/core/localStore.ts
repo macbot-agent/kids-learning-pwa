@@ -34,6 +34,21 @@ export class LocalActivityStore implements ActivityStore {
     this.storage.setItem(RESULTS_STORAGE_KEY, JSON.stringify(current));
   }
 
+  async updateResult(
+    resultId: string,
+    patch: Partial<Pick<ActivityResult, 'outcome_type' | 'reflection_text' | 'detail_json'>>
+  ): Promise<void> {
+    if (!this.storage) return;
+    const current = safeParseArray<ActivityResult>(this.storage.getItem(RESULTS_STORAGE_KEY));
+    const idx = current.findIndex((item) => item.id === resultId);
+    if (idx < 0) return;
+    current[idx] = {
+      ...current[idx],
+      ...patch
+    };
+    this.storage.setItem(RESULTS_STORAGE_KEY, JSON.stringify(current));
+  }
+
   async getResults(moduleId?: string): Promise<ActivityResult[]> {
     if (!this.storage) return [];
     const all = safeParseArray<ActivityResult>(this.storage.getItem(RESULTS_STORAGE_KEY));

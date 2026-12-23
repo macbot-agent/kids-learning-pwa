@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCustomBalanceHints,
+  canSubmitBalanceGuess,
   checkBalanceGuess,
   getMinWeighings,
+  MAX_WRONG_BALANCE_GUESSES,
   validateWeighingSelection,
   weighCoins,
   type BalanceScaleConfig
@@ -75,14 +78,19 @@ describe('balance-scale logic', () => {
   });
 
   describe('validateWeighingSelection & checkBalanceGuess', () => {
-    it('빈 접시나 중복 동전을 거부한다', () => {
+    it('빈 접시나 중복 동전, requireEqualCount 위반을 거부한다', () => {
       expect(validateWeighingSelection([], [1], 8).valid).toBe(false);
       expect(validateWeighingSelection([1, 2], [2, 3], 8).valid).toBe(false);
       expect(validateWeighingSelection([1, 9], [2, 3], 8).valid).toBe(false);
-      expect(validateWeighingSelection([1, 2, 3], [4, 5, 6], 8).valid).toBe(true);
+      expect(validateWeighingSelection([1, 2], [3], 8, { requireEqualCount: true }).valid).toBe(
+        false
+      );
+      expect(
+        validateWeighingSelection([1, 2, 3], [4, 5, 6], 8, { requireEqualCount: true }).valid
+      ).toBe(true);
     });
 
-    it('정답 판정이 방향 인지/미인지 모드에서 정확히 동작한다', () => {
+    it('정답 판정이 방향 인지/미인지 모드에서 정확히 동작하며 방향 미선택 시 오답 처리한다', () => {
       const cfg: BalanceScaleConfig = {
         coinCount: 8,
         fakeIndex: 5,
@@ -91,7 +99,36 @@ describe('balance-scale logic', () => {
       };
       expect(checkBalanceGuess(5, cfg, 'heavier').isCorrect).toBe(true);
       expect(checkBalanceGuess(5, cfg, 'lighter').isCorrect).toBe(false);
+      expect(checkBalanceGuess(5, cfg, undefined).isCorrect).toBe(false);
       expect(checkBalanceGuess(3, cfg, 'heavier').isCorrect).toBe(false);
+    });
+  });
+
+  describe('측정 0회 방지, 오답 제한 및 커스텀 힌트 비노출', () => {
+    it('측정 0회일 때는 정답 제출을 허용하지 않는다', () => {
+      const res = canSubmitBalanceGuess(0, 0);
+      expect(res.allowed).toBe(false);
+      expect(res.reason).toContain('한 번 이상');
+    });
+
+    it('1회 이상 측정 후 오답 제한 미만일 때만 제출을 허용한다', () => {
+      expect(canSubmitBalanceGuess(1, 0).allowed).toBe(true);
+      expect(canSubmitBalanceGuess(1, MAX_WRONG_BALANCE_GUESSES - 1).allowed).toBe(true);
+      expect(canSubmitBalanceGuess(2, MAX_WRONG_BALANCE_GUESSES).allowed).toBe(false);
+    });
+
+    it('직접 만든 문제의 3단계 힌트는 가짜 동전 번호를 노출하지 않고 전략과 최소 횟수만 안내한다', () => {
+      const hintsLighter = buildCustomBalanceHints(8, 'lighter');
+      const hintsUnknown = buildCustomBalanceHints(8, 'unknown');
+
+      expect(hintsLighter).toHaveLength(3);
+      expect(hintsLighter[2]).toContain('최소 2번');
+      expect(hintsUnknown[2]).toContain('최소 3번');
+
+      // 특정 동전 번호 표현(예: "5번)")이 포함되지 않아야 함
+      for (const hint of [...hintsLighter, ...hintsUnknown]) {
+        expect(hint).not.toMatch(/\(\d+번\)/);
+      }
     });
   });
 });

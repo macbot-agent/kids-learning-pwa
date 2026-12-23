@@ -11,9 +11,13 @@ import { HintPanel } from '../../components/HintPanel';
 import { TopBar } from '../../components/TopBar';
 import defaultItemsRaw from '../../data/balance-scale.json';
 import {
+  buildCustomBalanceHints,
+  canSubmitBalanceGuess,
   checkBalanceGuess,
   describeOutcome,
   getMinWeighings,
+  MAX_WRONG_BALANCE_GUESSES,
+  validateWeighingSelection,
   weighCoins,
   type ActualDirection,
   type BalanceScaleConfig,
@@ -49,14 +53,15 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
   const [history, setHistory] = useState<WeighingRecord[]>([]);
   const [revealedHint, setRevealedHint] = useState(0);
   const [attempts, setAttempts] = useState(0);
+  const [wrongAttempts, setWrongAttempts] = useState(0);
   const [statusMessage, setStatusMessage] = useState<string>(
-    '동전을 드래그하거나 탭해서 양쪽 접시에 올린 뒤 측정을 눌러보세요.'
+    '동전을 드래그하거나 탭해서 양쪽 접시에 같은 개수씩 올린 뒤 측정을 눌러보세요.'
   );
 
-  // 정답 맞히기 모달 상태
+  // 정답 맞히기 모달 상태 (방향 모름 모드에서는 기본 미선택 상태)
   const [guessModalOpen, setGuessModalOpen] = useState(false);
   const [guessedCoin, setGuessedCoin] = useState<number | null>(null);
-  const [guessedDirection, setGuessedDirection] = useState<ActualDirection>('lighter');
+  const [guessedDirection, setGuessedDirection] = useState<ActualDirection | null>(null);
   const [solvedState, setSolvedState] = useState<{
     solved: boolean;
     message: string;
@@ -90,6 +95,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
   const config = activeItem.config;
   const minWeighings = getMinWeighings(config.coinCount, config.weightMode);
+  const guessEligibility = canSubmitBalanceGuess(history.length, wrongAttempts);
 
   const resetBoard = useCallback(() => {
     setLeftPan([]);
@@ -100,10 +106,12 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
     setHistory([]);
     setRevealedHint(0);
     setAttempts(0);
+    setWrongAttempts(0);
     setGuessModalOpen(false);
     setGuessedCoin(null);
+    setGuessedDirection(null);
     setSolvedState(null);
-    setStatusMessage('동전을 드래그하거나 탭해서 양쪽 접시에 올린 뒤 측정을 눌러보세요.');
+    setStatusMessage('동전을 드래그하거나 탭해서 양쪽 접시에 같은 개수씩 올린 뒤 측정을 눌러보세요.');
     resetDuration();
   }, [resetDuration]);
 
@@ -153,6 +161,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
   const handleCoinPointerDown = (coin: number, e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     setDragState({
       coin,
@@ -185,7 +194,12 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
     }
   };
 
-  const handleCoinPointerUp = (coin: number, currentZone: Zone, e: React.PointerEvent<HTMLButtonElement>) => {
+  const handleCoinPointerUp = (
+    coin: number,
+    currentZone: Zone,
+    e: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    e.stopPropagation();
     if (!dragState) return;
     const wasDragging = dragState.isDragging;
     const dropZone = detectZone(e.clientX, e.clientY);
@@ -208,7 +222,11 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
     }
   };
 
-  const handleZoneTap = (zone: Zone) => {
+  const handleZoneTap = (zone: Zone, e: React.MouseEvent<HTMLDivElement>) => {
+    // 동전 탭에서 버블링된 click 이벤트는 무시해 선택 해제를 방지
+    if ((e.target as HTMLElement).closest('.coin-chip')) {
+      return;
+    }
     if (selectedCoin !== null) {
       moveCoinToZone(selectedCoin, zone);
     }
@@ -224,9 +242,12 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
   };
 
   const handleWeigh = () => {
-    if (leftPan.length === 0 || rightPan.length === 0) {
+    const validation = validateWeighingSelection(leftPan, rightPan, config.coinCount, {
+      requireEqualCount: true
+    });
+    if (!validation.valid) {
       soundFeedback.playGentleNotice();
-      setStatusMessage('왼쪽과 오른쪽 접시에 동전을 1개 이상 올려주세요.');
+      setStatusMessage(validation.reason ?? '양쪽 접시에 동전을 같은 개수씩 올려주세요.');
       return;
     }
 
@@ -242,22 +263,37 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
     setStatusMessage(`${nextStep}번째 측정 결과: ${describeOutcome(outcome)}`);
   };
 
+  const handleOpenGuessModal = () => {
+    if (!guessEligibility.allowed) {
+      soundFeedback.playGentleNotice();
+      setStatusMessage(guessEligibility.reason ?? '먼저 저울로 한 번 이상 재어보세요.');
+      return;
+    }
+    soundFeedback.playTap();
+    setGuessedCoin(null);
+    setGuessedDirection(null);
+    setGuessModalOpen(true);
+  };
+
   const handleSubmitGuess = async () => {
     if (guessedCoin === null) return;
+    if (config.weightMode === 'unknown' && guessedDirection === null) return;
+    if (!guessEligibility.allowed) return;
+
     const nextAttempts = attempts + 1;
     setAttempts(nextAttempts);
 
     const check = checkBalanceGuess(
       guessedCoin,
       config,
-      config.weightMode === 'unknown' ? guessedDirection : undefined
+      config.weightMode === 'unknown' ? (guessedDirection ?? undefined) : undefined
     );
 
     if (check.isCorrect) {
       soundFeedback.playSuccess();
       setGuessModalOpen(false);
       const efficiencyMsg =
-        history.length <= minWeighings
+        history.length >= 1 && history.length <= minWeighings
           ? `최소 측정(${minWeighings}회) 이내에 완벽하게 찾아냈어요!`
           : `총 ${history.length}번 측정해서 가짜 동전 ${config.fakeIndex}번을 찾아냈어요!`;
       setSolvedState({
@@ -286,11 +322,16 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
         finished_at: new Date().toISOString()
       });
     } else {
+      const nextWrong = wrongAttempts + 1;
+      setWrongAttempts(nextWrong);
       soundFeedback.playGentleNotice();
+      const remainingChances = MAX_WRONG_BALANCE_GUESSES - nextWrong;
       const feedback =
-        config.weightMode === 'unknown' && check.coinCorrect && !check.directionCorrect
-          ? '동전 번호는 맞았어요! 가벼운지 무거운지만 다시 생각해 볼까요?'
-          : '아직 정답이 아니에요. 측정 기록을 다시 보거나 저울을 한 번 더 써볼까요?';
+        remainingChances <= 0
+          ? `${MAX_WRONG_BALANCE_GUESSES}번 추측했지만 아직 못 찾았어요. 오른쪽 힌트를 보거나 처음부터 다시 추리해 볼까요?`
+          : config.weightMode === 'unknown' && check.coinCorrect && !check.directionCorrect
+          ? `동전 번호는 맞았어요! 가벼운지 무거운지만 다시 생각해 볼까요? (남은 기회 ${remainingChances}번)`
+          : `아직 정답이 아니에요. 측정 기록을 다시 보거나 저울을 한 번 더 써볼까요? (남은 기회 ${remainingChances}번)`;
       setStatusMessage(feedback);
       setGuessModalOpen(false);
     }
@@ -316,13 +357,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
           ? ` 방향을 모르므로 최소 ${minW}회 측정이 필요해요.`
           : ''
       }`,
-      hints: [
-        '동전을 세 묶음으로 나누어 첫 측정을 해보면 후보가 빠르게 줄어들어요.',
-        creatorWeightMode === 'unknown'
-          ? '수평이 나온 접시의 동전들은 모두 진짜 동전이에요. 진짜 동전을 기준으로 삼아 보세요.'
-          : '올려놓지 않은 나머지 묶음에도 가짜 동전이 있을 수 있다는 점을 기억하세요!',
-        `이 문제는 최소 ${minW}번의 측정으로 가짜 동전(${safeFake}번)을 찾을 수 있어요.`
-      ],
+      hints: buildCustomBalanceHints(creatorCoinCount, creatorWeightMode),
       config: {
         coinCount: creatorCoinCount,
         fakeIndex: safeFake,
@@ -355,6 +390,9 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
       : config.weightMode === 'heavier'
       ? '조건: 가짜 동전은 더 무거워요'
       : `방향 모름 · ${config.coinCount}개 기준 최소 ${minWeighings}회 측정 필요`;
+
+  const canConfirmGuess =
+    guessedCoin !== null && (config.weightMode !== 'unknown' || guessedDirection !== null);
 
   return (
     <div className="app-shell">
@@ -563,7 +601,6 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                           stroke="#C6911E"
                           strokeWidth="3"
                         />
-                        {/* 왼쪽 접시 동전 미니 표시 */}
                         {leftPan.map((coin, idx) => {
                           const offsetX = 185 + (idx - (leftPan.length - 1) / 2) * 28;
                           return (
@@ -591,7 +628,6 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                           stroke="#207D72"
                           strokeWidth="3"
                         />
-                        {/* 오른쪽 접시 동전 미니 표시 */}
                         {rightPan.map((coin, idx) => {
                           const offsetX = 615 + (idx - (rightPan.length - 1) / 2) * 28;
                           return (
@@ -617,10 +653,11 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                   <div className="pan-drop-zones">
                     <div
                       ref={leftZoneRef}
+                      data-testid="left-pan"
                       className={`pan-box ${
                         hoverZone === 'left' || selectedCoin !== null ? 'is-drop-target' : ''
                       }`}
-                      onClick={() => handleZoneTap('left')}
+                      onClick={(e) => handleZoneTap('left', e)}
                     >
                       <div className="pan-box-header">
                         <span>왼쪽 접시 ({leftPan.length}개)</span>
@@ -634,6 +671,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                             className={`coin-chip touch-target ${
                               dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
                             }`}
+                            onClick={(e) => e.stopPropagation()}
                             onPointerDown={(e) => handleCoinPointerDown(coin, e)}
                             onPointerMove={handleCoinPointerMove}
                             onPointerUp={(e) => handleCoinPointerUp(coin, 'left', e)}
@@ -647,10 +685,11 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
                     <div
                       ref={rightZoneRef}
+                      data-testid="right-pan"
                       className={`pan-box ${
                         hoverZone === 'right' || selectedCoin !== null ? 'is-drop-target' : ''
                       }`}
-                      onClick={() => handleZoneTap('right')}
+                      onClick={(e) => handleZoneTap('right', e)}
                     >
                       <div className="pan-box-header">
                         <span>오른쪽 접시 ({rightPan.length}개)</span>
@@ -664,6 +703,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                             className={`coin-chip touch-target ${
                               dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
                             }`}
+                            onClick={(e) => e.stopPropagation()}
                             onPointerDown={(e) => handleCoinPointerDown(coin, e)}
                             onPointerMove={handleCoinPointerMove}
                             onPointerUp={(e) => handleCoinPointerUp(coin, 'right', e)}
@@ -679,8 +719,9 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                   {/* 동전 보관 트레이 */}
                   <div
                     ref={trayZoneRef}
+                    data-testid="coin-tray"
                     className={`coin-tray ${hoverZone === 'tray' ? 'is-drop-target' : ''}`}
-                    onClick={() => handleZoneTap('tray')}
+                    onClick={(e) => handleZoneTap('tray', e)}
                   >
                     <div className="coin-tray-header">
                       <span>동전 보관함 ({trayCoins.length}개)</span>
@@ -700,6 +741,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                           } ${
                             dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
                           }`}
+                          onClick={(e) => e.stopPropagation()}
                           onPointerDown={(e) => handleCoinPointerDown(coin, e)}
                           onPointerMove={handleCoinPointerMove}
                           onPointerUp={(e) => handleCoinPointerUp(coin, 'tray', e)}
@@ -734,12 +776,13 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                       <button
                         type="button"
                         className="btn-teal touch-target"
-                        onClick={() => {
-                          soundFeedback.playTap();
-                          setGuessModalOpen(true);
-                        }}
+                        disabled={!guessEligibility.allowed}
+                        title={guessEligibility.reason}
+                        onClick={handleOpenGuessModal}
                       >
-                        가짜 동전 찾았어요!
+                        {history.length === 0
+                          ? '먼저 1번 이상 재어보세요'
+                          : '가짜 동전 찾았어요!'}
                       </button>
                     </div>
                   </div>
@@ -765,7 +808,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
               <button
                 type="button"
                 className="btn-secondary touch-target"
-                style={{ minHeight: 40, padding: '0 12px', fontSize: '0.86rem' }}
+                style={{ padding: '0 14px', fontSize: '0.9rem' }}
                 onClick={() => {
                   soundFeedback.playTap();
                   resetBoard();
@@ -775,7 +818,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
               </button>
             </div>
             {history.length === 0 ? (
-              <p className="hint-empty">아직 측정한 기록이 없어요. 동전을 올려 측정해 보세요.</p>
+              <p className="hint-empty">아직 측정한 기록이 없어요. 동전을 같은 개수씩 올려 측정해 보세요.</p>
             ) : (
               <div className="history-list">
                 {history.map((rec) => (
@@ -834,14 +877,17 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
             {config.weightMode === 'unknown' && (
               <div className="creator-field">
-                <label>가짜 동전은 진짜보다 어땠나요?</label>
+                <label>가짜 동전은 진짜보다 어땠나요? (직접 선택해 주세요)</label>
                 <div className="choice-grid">
                   <button
                     type="button"
                     className={`choice-chip touch-target ${
                       guessedDirection === 'lighter' ? 'is-selected' : ''
                     }`}
-                    onClick={() => setGuessedDirection('lighter')}
+                    onClick={() => {
+                      soundFeedback.playTap();
+                      setGuessedDirection('lighter');
+                    }}
                   >
                     더 가벼워요
                   </button>
@@ -850,7 +896,10 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                     className={`choice-chip touch-target ${
                       guessedDirection === 'heavier' ? 'is-selected' : ''
                     }`}
-                    onClick={() => setGuessedDirection('heavier')}
+                    onClick={() => {
+                      soundFeedback.playTap();
+                      setGuessedDirection('heavier');
+                    }}
                   >
                     더 무거워요
                   </button>
@@ -869,7 +918,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
               <button
                 type="button"
                 className="btn-teal touch-target"
-                disabled={guessedCoin === null}
+                disabled={!canConfirmGuess}
                 onClick={() => void handleSubmitGuess()}
               >
                 정답 확인하기

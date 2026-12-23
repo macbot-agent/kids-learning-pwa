@@ -32,6 +32,7 @@ export interface ActivityResult {
   reflection_text?: string;
   attempts: number;
   duration_sec: number;
+  /** 0: 힌트 미사용, 1: 힌트 1, 2: 힌트 2, 3: 풀이 */
   max_hint_level: number;
   detail_json?: Record<string, unknown>;
   finished_at: string;
@@ -64,6 +65,10 @@ export interface ExportPayload {
 
 export interface ActivityStore {
   saveResult(result: ActivityResult): Promise<void>;
+  updateResult(
+    resultId: string,
+    patch: Partial<Pick<ActivityResult, 'outcome_type' | 'reflection_text' | 'detail_json'>>
+  ): Promise<void>;
   getResults(moduleId?: string): Promise<ActivityResult[]>;
   saveCustomItem<TConfig = Record<string, unknown>>(item: ActivityItem<TConfig>): Promise<void>;
   getCustomItems<TConfig = Record<string, unknown>>(

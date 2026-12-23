@@ -43,9 +43,9 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
   const [attempts, setAttempts] = useState(1);
   const [isAiThinking, setIsAiThinking] = useState(false);
 
-  // 패배 시 선택적 회고 입력 (벌점 없음)
+  // 패배 시 선택적 회고 입력 (패배 판정 즉시 세션을 먼저 저장하고, 회고 입력 시 updateResult)
   const [reflectionText, setReflectionText] = useState('');
-  const [reflectionSaved, setReflectionSaved] = useState(false);
+  const lostResultIdRef = useRef<string | null>(null);
 
   // 출제 모드 (2인 교대 대결)
   const [creatorStones, setCreatorStones] = useState(18);
@@ -85,7 +85,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
       setLogs([]);
       setIsAiThinking(false);
       setReflectionText('');
-      setReflectionSaved(false);
+      lostResultIdRef.current = null;
       if (incrementAttempts) {
         setAttempts((prev) => prev + 1);
       } else {
@@ -103,22 +103,37 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
     return clearAiTimer;
   }, [activeItem, startNewRound, clearAiTimer]);
 
+  const actorName = useCallback(
+    (actor: TurnActor): string => {
+      switch (actor) {
+        case 'player':
+          return childLabel;
+        case 'computer':
+          return '컴퓨터';
+        case 'player1':
+          return '플레이어 1';
+        case 'player2':
+          return '플레이어 2';
+      }
+    },
+    [childLabel]
+  );
+
   const recordOutcome = useCallback(
-    async (
-      outcomeWinner: TurnActor,
-      reflection?: string
-    ) => {
-      const isPlayerWin = outcomeWinner === 'player' || outcomeWinner === 'player1';
+    async (outcomeWinner: TurnActor): Promise<string> => {
+      const resultId = createResultId('nim');
+      const isPlayerWin = outcomeWinner === 'player';
+
       await store.saveResult({
-        id: createResultId('nim'),
+        id: resultId,
         child_label: childLabel,
         module_id: 'nim-stones',
         subject: 'math',
         interaction_type: 'puzzle',
         item_id: activeItem.id,
-        outcome_type: reflection && reflection.trim().length > 0 ? 'reflected' : 'solved',
-        is_solved: isTwoPlayer ? true : isPlayerWin,
-        reflection_text: reflection?.trim() ? reflection.trim() : undefined,
+        // 2인 모드는 1인 퍼즐 성공률(is_solved)과 섞이지 않도록 outcome_type: 'explored'로 분리
+        outcome_type: isTwoPlayer ? 'explored' : 'solved',
+        is_solved: isTwoPlayer ? undefined : isPlayerWin,
         attempts,
         duration_sec: getDurationSec(),
         max_hint_level: revealedHint,
@@ -126,10 +141,13 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
           initial_stones: config.initialStones,
           max_take: config.maxTake,
           mode: config.mode,
-          winner: outcomeWinner
+          winner: outcomeWinner,
+          winner_label: actorName(outcomeWinner)
         },
         finished_at: new Date().toISOString()
       });
+
+      return resultId;
     },
     [
       store,
@@ -139,22 +157,10 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
       attempts,
       getDurationSec,
       revealedHint,
-      config
+      config,
+      actorName
     ]
   );
-
-  const actorName = (actor: TurnActor): string => {
-    switch (actor) {
-      case 'player':
-        return childLabel;
-      case 'computer':
-        return '컴퓨터';
-      case 'player1':
-        return '플레이어 1';
-      case 'player2':
-        return '플레이어 2';
-    }
-  };
 
   const executeTake = useCallback(
     (take: number, actor: TurnActor, currentRemaining: number) => {
@@ -182,7 +188,11 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
           soundFeedback.playSuccess();
           void recordOutcome(actor);
         } else {
+          // 패배 판정 시점에 세션을 즉시 저장해 이탈 시 기록 누락 방지
           soundFeedback.playGentleNotice();
+          void recordOutcome('computer').then((savedId) => {
+            lostResultIdRef.current = savedId;
+          });
         }
         return;
       }
@@ -193,7 +203,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
         setTurn(actor === 'player' ? 'computer' : 'player');
       }
     },
-    [config.maxTake, isTwoPlayer, recordOutcome, childLabel]
+    [config.maxTake, isTwoPlayer, recordOutcome, actorName]
   );
 
   // 컴퓨터 차례 자동 실행
@@ -221,9 +231,12 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
   };
 
   const handleSaveReflectionAndRetry = async () => {
-    if (!reflectionSaved && winner === 'computer') {
-      await recordOutcome('computer', reflectionText);
-      setReflectionSaved(true);
+    const trimmed = reflectionText.trim();
+    if (trimmed.length > 0 && lostResultIdRef.current) {
+      await store.updateResult(lostResultIdRef.current, {
+        reflection_text: trimmed,
+        outcome_type: 'reflected'
+      });
     }
     soundFeedback.playTap();
     startNewRound(config, true);
@@ -264,28 +277,45 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
     [remaining, config.maxTake]
   );
 
-  // SVG 1줄(15개 이하) 또는 2줄(16~30개) 좌표 배치
+  // 돌이 최대 30개일 때도 각 돌의 터치 타깃이 최소 48x48px 이상 되도록 1~3행 배치
   const highlightActive = showGroupHighlight || revealedHint >= 1;
-  const stonesPerRow = config.initialStones <= 15 ? config.initialStones : Math.ceil(config.initialStones / 2);
+  const rowCount = config.initialStones <= 12 ? 1 : config.initialStones <= 20 ? 2 : 3;
+  const stonesPerRow = Math.ceil(config.initialStones / rowCount);
   const svgWidth = 760;
-  const svgHeight = config.initialStones <= 15 ? 210 : 280;
-  const paddingX = 48;
+  const svgHeight = rowCount === 1 ? 190 : rowCount === 2 ? 260 : 330;
+  const paddingX = 52;
   const stepX = stonesPerRow > 1 ? (svgWidth - paddingX * 2) / (stonesPerRow - 1) : 0;
-  const stoneRadius = config.initialStones <= 15 ? 21 : 17;
+  const stoneRadius = rowCount === 1 ? 23 : 20;
+  const hitRadius = Math.max(25, stoneRadius + 5);
 
   const getStonePos = (index1Based: number) => {
     const idx = index1Based - 1;
     const row = Math.floor(idx / stonesPerRow);
     const col = idx % stonesPerRow;
     const x = paddingX + col * stepX;
-    const y = config.initialStones <= 15 ? 108 : row === 0 ? 92 : 196;
+    const y =
+      rowCount === 1
+        ? 100
+        : rowCount === 2
+        ? row === 0
+          ? 84
+          : 184
+        : 70 + row * 98;
     return { x, y, row };
   };
 
   // 묶음 하이라이트 박스 계산 (같은 행 안에 있는 그룹 구간별 박스)
   const groupBoxes = useMemo(() => {
     if (!highlightActive || visualStones.length === 0) return [];
-    const boxes: { key: string; x: number; y: number; w: number; h: number; isRemainder: boolean; count: number }[] = [];
+    const boxes: {
+      key: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      isRemainder: boolean;
+      count: number;
+    }[] = [];
 
     let i = 0;
     while (i < visualStones.length) {
@@ -301,7 +331,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
         j += 1;
       }
       const endPos = getStonePos(visualStones[j].index);
-      const pad = stoneRadius + 10;
+      const pad = stoneRadius + 9;
       boxes.push({
         key: `${startStone.groupIndex}-${startPos.row}-${startStone.isRemainder}`,
         x: startPos.x - pad,
@@ -314,7 +344,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
       i = j + 1;
     }
     return boxes;
-  }, [highlightActive, visualStones, stonesPerRow, stepX, stoneRadius]);
+  }, [highlightActive, visualStones, stonesPerRow, stepX, stoneRadius, rowCount]);
 
   const modeBadge =
     config.mode === 'ai-beginner'
@@ -333,10 +363,10 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
       : '';
 
   const bannerText = (() => {
-    if (winner === 'player') return `축하해요! 마지막 돌을 가져가서 이겼어요!`;
-    if (winner === 'computer') return `이번엔 컴퓨터가 마지막 돌을 가져갔어요. 다시 도전해 볼까요?`;
-    if (winner === 'player1') return `플레이어 1이 마지막 돌을 가져가서 승리했어요!`;
-    if (winner === 'player2') return `플레이어 2가 마지막 돌을 가져가서 승리했어요!`;
+    if (winner === 'player') return '축하해요! 마지막 돌을 가져가서 이겼어요!';
+    if (winner === 'computer') return '이번엔 컴퓨터가 마지막 돌을 가져갔어요. 다시 도전해 볼까요?';
+    if (winner === 'player1') return '플레이어 1이 마지막 돌을 가져가서 승리했어요!';
+    if (winner === 'player2') return '플레이어 2가 마지막 돌을 가져가서 승리했어요!';
     if (turn === 'computer') return '컴퓨터가 몇 개 가져갈지 생각하고 있어요...';
     if (turn === 'player1') return '플레이어 1의 차례예요 · 돌을 가져가세요';
     if (turn === 'player2') return '플레이어 2의 차례예요 · 돌을 가져가세요';
@@ -475,13 +505,13 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                     )}
                   </div>
 
-                  {/* SVG 1줄 바둑돌 보드 */}
+                  {/* SVG 바둑돌 보드 */}
                   <div className="nim-svg-area">
                     <svg
                       viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                       width="100%"
                       height="100%"
-                      style={{ maxHeight: 320 }}
+                      style={{ maxHeight: 340 }}
                       aria-label={`남은 바둑돌 ${remaining}개`}
                     >
                       {/* (maxTake + 1)개 묶음 시각적 하이라이트 */}
@@ -493,7 +523,11 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                             width={box.w}
                             height={box.h}
                             rx={18}
-                            fill={box.isRemainder ? 'rgba(231, 111, 81, 0.14)' : 'rgba(42, 157, 143, 0.12)'}
+                            fill={
+                              box.isRemainder
+                                ? 'rgba(231, 111, 81, 0.14)'
+                                : 'rgba(42, 157, 143, 0.12)'
+                            }
                             stroke={box.isRemainder ? '#E76F51' : '#2A9D8F'}
                             strokeWidth="2.5"
                             strokeDasharray={box.isRemainder ? '6 4' : 'none'}
@@ -511,14 +545,17 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                         </g>
                       ))}
 
-                      {/* 바둑돌 렌더링 */}
+                      {/* 바둑돌 렌더링 (투명 48px+ 터치 히트 서클 포함) */}
                       {Array.from({ length: config.initialStones }, (_, idx) => {
                         const stoneIndex = idx + 1;
                         const isPresent = stoneIndex <= remaining;
                         const pos = getStonePos(stoneIndex);
                         const stonesFromRight = remaining - stoneIndex + 1;
                         const isDirectlyClickable =
-                          canHumanAct && isPresent && stonesFromRight >= 1 && stonesFromRight <= config.maxTake;
+                          canHumanAct &&
+                          isPresent &&
+                          stonesFromRight >= 1 &&
+                          stonesFromRight <= config.maxTake;
 
                         return (
                           <g
@@ -535,13 +572,11 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                               }
                             }}
                           >
+                            {/* 48x48px 이상 터치 영역 확보용 투명 원 */}
+                            <circle r={hitRadius} fill="transparent" />
                             <circle
                               r={stoneRadius}
-                              fill={
-                                isPresent
-                                  ? 'url(#stoneGrad)'
-                                  : '#CBD5E1'
-                              }
+                              fill={isPresent ? 'url(#stoneGrad)' : '#CBD5E1'}
                               stroke={isDirectlyClickable ? '#2A6F97' : '#334155'}
                               strokeWidth={isDirectlyClickable ? 3 : 1.5}
                             />
@@ -549,7 +584,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                               <text
                                 textAnchor="middle"
                                 dy="5"
-                                fontSize={stoneRadius > 18 ? '13' : '11'}
+                                fontSize={stoneRadius > 20 ? '13' : '12'}
                                 fontWeight="800"
                                 fill="#F8FAFC"
                               >
@@ -589,7 +624,10 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                       })}
                     </div>
                   ) : winner === 'computer' ? (
-                    <div className="side-card" style={{ background: '#FEF6E4', borderColor: '#F2DCA6' }}>
+                    <div
+                      className="side-card"
+                      style={{ background: '#FEF6E4', borderColor: '#F2DCA6' }}
+                    >
                       <h3>왜 졌을까? (선택해서 적어봐도 돼요)</h3>
                       <textarea
                         className="reflection-input"
@@ -647,7 +685,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
               <button
                 type="button"
                 className="btn-secondary touch-target"
-                style={{ minHeight: 40, padding: '0 12px', fontSize: '0.86rem' }}
+                style={{ padding: '0 14px', fontSize: '0.9rem' }}
                 onClick={() => {
                   soundFeedback.playTap();
                   startNewRound(config, true);
@@ -659,7 +697,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
             <p className="side-desc">{activeItem.description}</p>
             <button
               type="button"
-              className={`btn-outline touch-target`}
+              className="btn-outline touch-target"
               style={{
                 borderColor: highlightActive ? '#2A9D8F' : undefined,
                 background: highlightActive ? '#E7F6F3' : undefined,

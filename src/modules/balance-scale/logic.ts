@@ -57,10 +57,18 @@ export function getMinWeighings(coinCount: number, weightMode: WeightMode): numb
 export function validateWeighingSelection(
   leftCoins: number[],
   rightCoins: number[],
-  coinCount: number
+  coinCount: number,
+  options?: { requireEqualCount?: boolean }
 ): { valid: boolean; reason?: string } {
   if (leftCoins.length === 0 || rightCoins.length === 0) {
     return { valid: false, reason: '양쪽 접시에 동전을 1개 이상 올려주세요.' };
+  }
+
+  if (options?.requireEqualCount && leftCoins.length !== rightCoins.length) {
+    return {
+      valid: false,
+      reason: `양쪽 접시에 같은 개수의 동전을 올려주세요. (현재 왼쪽 ${leftCoins.length}개, 오른쪽 ${rightCoins.length}개)`
+    };
   }
 
   const seen = new Set<number>();
@@ -75,6 +83,39 @@ export function validateWeighingSelection(
   }
 
   return { valid: true };
+}
+
+export const MAX_WRONG_BALANCE_GUESSES = 3;
+
+export function canSubmitBalanceGuess(
+  weighingCount: number,
+  wrongAttempts: number,
+  maxWrongAttempts = MAX_WRONG_BALANCE_GUESSES
+): { allowed: boolean; reason?: string } {
+  if (weighingCount < 1) {
+    return { allowed: false, reason: '먼저 저울로 한 번 이상 재어보세요.' };
+  }
+  if (wrongAttempts >= maxWrongAttempts) {
+    return {
+      allowed: false,
+      reason: `${maxWrongAttempts}번 추측했지만 아직 못 찾았어요. 오른쪽 힌트를 보거나 처음부터 다시 도전해 볼까요?`
+    };
+  }
+  return { allowed: true };
+}
+
+export function buildCustomBalanceHints(
+  coinCount: number,
+  weightMode: WeightMode
+): [string, string, string] {
+  const minW = getMinWeighings(coinCount, weightMode);
+  return [
+    '동전을 세 묶음으로 나누어 첫 측정을 해보면 후보가 빠르게 줄어들어요.',
+    weightMode === 'unknown'
+      ? '수평이 나온 접시의 동전들은 모두 진짜 동전이에요. 진짜 동전을 기준으로 삼아 보세요.'
+      : '올려놓지 않은 나머지 묶음에도 가짜 동전이 있을 수 있다는 점을 기억하세요!',
+    `동전을 세 묶음으로 나누어 먼저 비교해 보면 최소 ${minW}번 만에 가짜 동전을 찾을 수 있어요.`
+  ];
 }
 
 export function weighCoins(
@@ -114,7 +155,9 @@ export function checkBalanceGuess(
   const coinCorrect = guessedCoin === config.fakeIndex;
   const actualDir = getActualDirection(config);
   const directionCorrect =
-    config.weightMode !== 'unknown' || !guessedDirection || guessedDirection === actualDir;
+    config.weightMode !== 'unknown'
+      ? true
+      : guessedDirection !== undefined && guessedDirection === actualDir;
 
   return {
     isCorrect: coinCorrect && directionCorrect,

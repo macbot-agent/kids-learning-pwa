@@ -74,7 +74,7 @@ npm run preview
 - 앱 안에 별도의 부모 관리 화면이나 PIN은 두지 않았습니다.
 - **로비 화면 우측 하단 구석**의 연한 다운로드 아이콘을 **3초 동안 길게 누르면** 원형 진행 링이 채워진 뒤 `learning-app-export-YYYY-MM-DD.json` 파일이 다운로드됩니다.
 - 내보낸 JSON에는 다음 데이터가 포함됩니다:
-  - `results` (`localStorage` 키: `learning_app.results.v1`)
+  - `results` (`localStorage` 키: `learning_app.results.v1`, `max_hint_level`: `0`=미사용, `1`=힌트 1, `2`=힌트 2, `3`=풀이)
   - `custom_items` (`localStorage` 키: `learning_app.custom_items.v1`)
 
 ---
