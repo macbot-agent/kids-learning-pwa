@@ -1,0 +1,916 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DIFFICULTY_LABELS,
+  type ActivityItem,
+  type ActivityProps
+} from '../../core/activity';
+import { createResultId } from '../../core/localStore';
+import { soundFeedback } from '../../core/sound';
+import { useActiveDuration } from '../../core/useActiveDuration';
+import { HintPanel } from '../../components/HintPanel';
+import { TopBar } from '../../components/TopBar';
+import defaultItemsRaw from '../../data/balance-scale.json';
+import {
+  checkBalanceGuess,
+  describeOutcome,
+  getMinWeighings,
+  weighCoins,
+  type ActualDirection,
+  type BalanceScaleConfig,
+  type ScaleOutcome,
+  type WeighingRecord,
+  type WeightMode
+} from './logic';
+
+const DEFAULT_ITEMS = defaultItemsRaw as unknown as ActivityItem<BalanceScaleConfig>[];
+
+type Zone = 'tray' | 'left' | 'right';
+
+interface DragState {
+  coin: number;
+  startX: number;
+  startY: number;
+  currentX: number;
+  currentY: number;
+  isDragging: boolean;
+}
+
+export default function BalanceScaleActivity({ store, childLabel, onExit }: ActivityProps) {
+  const [customItems, setCustomItems] = useState<ActivityItem<BalanceScaleConfig>[]>([]);
+  const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[1]?.id ?? DEFAULT_ITEMS[0].id);
+  const [isCreatorOpen, setIsCreatorOpen] = useState(false);
+
+  // 게임 진행 상태
+  const [leftPan, setLeftPan] = useState<number[]>([]);
+  const [rightPan, setRightPan] = useState<number[]>([]);
+  const [selectedCoin, setSelectedCoin] = useState<number | null>(null);
+  const [lastOutcome, setLastOutcome] = useState<ScaleOutcome>('balanced');
+  const [hasWeighedCurrent, setHasWeighedCurrent] = useState(false);
+  const [history, setHistory] = useState<WeighingRecord[]>([]);
+  const [revealedHint, setRevealedHint] = useState(0);
+  const [attempts, setAttempts] = useState(0);
+  const [statusMessage, setStatusMessage] = useState<string>(
+    '동전을 드래그하거나 탭해서 양쪽 접시에 올린 뒤 측정을 눌러보세요.'
+  );
+
+  // 정답 맞히기 모달 상태
+  const [guessModalOpen, setGuessModalOpen] = useState(false);
+  const [guessedCoin, setGuessedCoin] = useState<number | null>(null);
+  const [guessedDirection, setGuessedDirection] = useState<ActualDirection>('lighter');
+  const [solvedState, setSolvedState] = useState<{
+    solved: boolean;
+    message: string;
+  } | null>(null);
+
+  // 출제 모드 상태
+  const [creatorCoinCount, setCreatorCoinCount] = useState(8);
+  const [creatorFakeIndex, setCreatorFakeIndex] = useState(3);
+  const [creatorWeightMode, setCreatorWeightMode] = useState<WeightMode>('lighter');
+  const [creatorActualDir, setCreatorActualDir] = useState<ActualDirection>('lighter');
+
+  // 드래그 앤 드롭 상태 (PointerEvent 기반)
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [hoverZone, setHoverZone] = useState<Zone | null>(null);
+  const leftZoneRef = useRef<HTMLDivElement | null>(null);
+  const rightZoneRef = useRef<HTMLDivElement | null>(null);
+  const trayZoneRef = useRef<HTMLDivElement | null>(null);
+
+  const { reset: resetDuration, getDurationSec } = useActiveDuration();
+
+  useEffect(() => {
+    void store.getCustomItems<BalanceScaleConfig>('balance-scale').then(setCustomItems);
+  }, [store]);
+
+  const allItems = useMemo(() => [...DEFAULT_ITEMS, ...customItems], [customItems]);
+
+  const activeItem = useMemo(
+    () => allItems.find((item) => item.id === activeItemId) ?? DEFAULT_ITEMS[0],
+    [allItems, activeItemId]
+  );
+
+  const config = activeItem.config;
+  const minWeighings = getMinWeighings(config.coinCount, config.weightMode);
+
+  const resetBoard = useCallback(() => {
+    setLeftPan([]);
+    setRightPan([]);
+    setSelectedCoin(null);
+    setLastOutcome('balanced');
+    setHasWeighedCurrent(false);
+    setHistory([]);
+    setRevealedHint(0);
+    setAttempts(0);
+    setGuessModalOpen(false);
+    setGuessedCoin(null);
+    setSolvedState(null);
+    setStatusMessage('동전을 드래그하거나 탭해서 양쪽 접시에 올린 뒤 측정을 눌러보세요.');
+    resetDuration();
+  }, [resetDuration]);
+
+  const handleSelectItem = (itemId: string) => {
+    soundFeedback.playTap();
+    setIsCreatorOpen(false);
+    setActiveItemId(itemId);
+    resetBoard();
+  };
+
+  const allCoins = useMemo(
+    () => Array.from({ length: config.coinCount }, (_, i) => i + 1),
+    [config.coinCount]
+  );
+
+  const trayCoins = useMemo(
+    () => allCoins.filter((c) => !leftPan.includes(c) && !rightPan.includes(c)),
+    [allCoins, leftPan, rightPan]
+  );
+
+  const moveCoinToZone = useCallback((coin: number, zone: Zone) => {
+    setLeftPan((prev) => {
+      const filtered = prev.filter((c) => c !== coin);
+      return zone === 'left' ? [...filtered, coin].sort((a, b) => a - b) : filtered;
+    });
+    setRightPan((prev) => {
+      const filtered = prev.filter((c) => c !== coin);
+      return zone === 'right' ? [...filtered, coin].sort((a, b) => a - b) : filtered;
+    });
+    setHasWeighedCurrent(false);
+    setLastOutcome('balanced');
+    setSelectedCoin(null);
+    soundFeedback.playPlace();
+  }, []);
+
+  const detectZone = useCallback((x: number, y: number): Zone | null => {
+    const isInside = (el: HTMLElement | null) => {
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    };
+    if (isInside(leftZoneRef.current)) return 'left';
+    if (isInside(rightZoneRef.current)) return 'right';
+    if (isInside(trayZoneRef.current)) return 'tray';
+    return null;
+  }, []);
+
+  const handleCoinPointerDown = (coin: number, e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragState({
+      coin,
+      startX: e.clientX,
+      startY: e.clientY,
+      currentX: e.clientX,
+      currentY: e.clientY,
+      isDragging: false
+    });
+  };
+
+  const handleCoinPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    const movedEnough = dragState.isDragging || Math.hypot(dx, dy) > 8;
+
+    setDragState((prev) =>
+      prev
+        ? {
+            ...prev,
+            currentX: e.clientX,
+            currentY: e.clientY,
+            isDragging: movedEnough
+          }
+        : null
+    );
+    if (movedEnough) {
+      setHoverZone(detectZone(e.clientX, e.clientY));
+    }
+  };
+
+  const handleCoinPointerUp = (coin: number, currentZone: Zone, e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragState) return;
+    const wasDragging = dragState.isDragging;
+    const dropZone = detectZone(e.clientX, e.clientY);
+    setDragState(null);
+    setHoverZone(null);
+
+    if (wasDragging) {
+      if (dropZone && dropZone !== currentZone) {
+        moveCoinToZone(coin, dropZone);
+      }
+      return;
+    }
+
+    // 탭 동작: 접시 위 동전을 탭하면 트레이로 복귀, 트레이 동전은 선택 토글
+    if (currentZone !== 'tray') {
+      moveCoinToZone(coin, 'tray');
+    } else {
+      soundFeedback.playTap();
+      setSelectedCoin((prev) => (prev === coin ? null : coin));
+    }
+  };
+
+  const handleZoneTap = (zone: Zone) => {
+    if (selectedCoin !== null) {
+      moveCoinToZone(selectedCoin, zone);
+    }
+  };
+
+  const handleClearPans = () => {
+    soundFeedback.playTap();
+    setLeftPan([]);
+    setRightPan([]);
+    setLastOutcome('balanced');
+    setHasWeighedCurrent(false);
+    setSelectedCoin(null);
+  };
+
+  const handleWeigh = () => {
+    if (leftPan.length === 0 || rightPan.length === 0) {
+      soundFeedback.playGentleNotice();
+      setStatusMessage('왼쪽과 오른쪽 접시에 동전을 1개 이상 올려주세요.');
+      return;
+    }
+
+    const outcome = weighCoins(leftPan, rightPan, config);
+    setLastOutcome(outcome);
+    setHasWeighedCurrent(true);
+    const nextStep = history.length + 1;
+    setHistory((prev) => [
+      ...prev,
+      { step: nextStep, left: [...leftPan], right: [...rightPan], outcome }
+    ]);
+    soundFeedback.playWeigh(outcome === 'balanced');
+    setStatusMessage(`${nextStep}번째 측정 결과: ${describeOutcome(outcome)}`);
+  };
+
+  const handleSubmitGuess = async () => {
+    if (guessedCoin === null) return;
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+
+    const check = checkBalanceGuess(
+      guessedCoin,
+      config,
+      config.weightMode === 'unknown' ? guessedDirection : undefined
+    );
+
+    if (check.isCorrect) {
+      soundFeedback.playSuccess();
+      setGuessModalOpen(false);
+      const efficiencyMsg =
+        history.length <= minWeighings
+          ? `최소 측정(${minWeighings}회) 이내에 완벽하게 찾아냈어요!`
+          : `총 ${history.length}번 측정해서 가짜 동전 ${config.fakeIndex}번을 찾아냈어요!`;
+      setSolvedState({
+        solved: true,
+        message: efficiencyMsg
+      });
+
+      await store.saveResult({
+        id: createResultId('bs'),
+        child_label: childLabel,
+        module_id: 'balance-scale',
+        subject: 'math',
+        interaction_type: 'puzzle',
+        item_id: activeItem.id,
+        outcome_type: 'solved',
+        is_solved: true,
+        attempts: nextAttempts,
+        duration_sec: getDurationSec(),
+        max_hint_level: revealedHint,
+        detail_json: {
+          coin_count: config.coinCount,
+          weight_mode: config.weightMode,
+          weighing_count: history.length,
+          min_weighings: minWeighings
+        },
+        finished_at: new Date().toISOString()
+      });
+    } else {
+      soundFeedback.playGentleNotice();
+      const feedback =
+        config.weightMode === 'unknown' && check.coinCorrect && !check.directionCorrect
+          ? '동전 번호는 맞았어요! 가벼운지 무거운지만 다시 생각해 볼까요?'
+          : '아직 정답이 아니에요. 측정 기록을 다시 보거나 저울을 한 번 더 써볼까요?';
+      setStatusMessage(feedback);
+      setGuessModalOpen(false);
+    }
+  };
+
+  const handleSaveCustomProblem = async () => {
+    const safeFake = Math.min(creatorFakeIndex, creatorCoinCount);
+    const minW = getMinWeighings(creatorCoinCount, creatorWeightMode);
+    const modeLabel =
+      creatorWeightMode === 'lighter'
+        ? '가벼움'
+        : creatorWeightMode === 'heavier'
+        ? '무거움'
+        : '방향 모름';
+
+    const newItem: ActivityItem<BalanceScaleConfig> = {
+      id: `bs-custom-${Date.now()}`,
+      module_id: 'balance-scale',
+      title: `출제 · ${creatorCoinCount}개 (${modeLabel})`,
+      difficulty: 'custom',
+      description: `직접 만든 문제예요! 동전 ${creatorCoinCount}개 중 가짜 동전 1개를 찾아보세요.${
+        creatorWeightMode === 'unknown'
+          ? ` 방향을 모르므로 최소 ${minW}회 측정이 필요해요.`
+          : ''
+      }`,
+      hints: [
+        '동전을 세 묶음으로 나누어 첫 측정을 해보면 후보가 빠르게 줄어들어요.',
+        creatorWeightMode === 'unknown'
+          ? '수평이 나온 접시의 동전들은 모두 진짜 동전이에요. 진짜 동전을 기준으로 삼아 보세요.'
+          : '올려놓지 않은 나머지 묶음에도 가짜 동전이 있을 수 있다는 점을 기억하세요!',
+        `이 문제는 최소 ${minW}번의 측정으로 가짜 동전(${safeFake}번)을 찾을 수 있어요.`
+      ],
+      config: {
+        coinCount: creatorCoinCount,
+        fakeIndex: safeFake,
+        weightMode: creatorWeightMode,
+        actualDirection: creatorWeightMode === 'unknown' ? creatorActualDir : undefined
+      },
+      is_custom: true
+    };
+
+    await store.saveCustomItem(newItem);
+    const updated = await store.getCustomItems<BalanceScaleConfig>('balance-scale');
+    setCustomItems(updated);
+    soundFeedback.playSuccess();
+    setIsCreatorOpen(false);
+    setActiveItemId(newItem.id);
+    resetBoard();
+  };
+
+  const tiltAngle = !hasWeighedCurrent
+    ? 0
+    : lastOutcome === 'left-heavier'
+    ? -11
+    : lastOutcome === 'right-heavier'
+    ? 11
+    : 0;
+
+  const weightRuleText =
+    config.weightMode === 'lighter'
+      ? '조건: 가짜 동전은 더 가벼워요'
+      : config.weightMode === 'heavier'
+      ? '조건: 가짜 동전은 더 무거워요'
+      : `방향 모름 · ${config.coinCount}개 기준 최소 ${minWeighings}회 측정 필요`;
+
+  return (
+    <div className="app-shell">
+      <TopBar
+        title="양팔저울 추리"
+        subtitle={activeItem.title}
+        showBack
+        onBack={onExit}
+      />
+
+      <div className="activity-workspace">
+        {/* 좌측 67%: 조작 보드 또는 출제 화면 */}
+        <main className="board-pane">
+          <div className="problem-selector-row" role="tablist" aria-label="문제 선택">
+            {allItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={!isCreatorOpen && activeItem.id === item.id}
+                className={`problem-tab touch-target ${
+                  !isCreatorOpen && activeItem.id === item.id ? 'is-active' : ''
+                }`}
+                onClick={() => handleSelectItem(item.id)}
+              >
+                {item.title}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`problem-tab is-creator touch-target ${isCreatorOpen ? 'is-active' : ''}`}
+              onClick={() => {
+                soundFeedback.playTap();
+                setIsCreatorOpen(true);
+              }}
+            >
+              + 문제 만들기
+            </button>
+          </div>
+
+          {isCreatorOpen ? (
+            <section className="creator-panel" aria-label="양팔저울 문제 만들기">
+              <h2 style={{ margin: 0 }}>나만의 양팔저울 문제 만들기</h2>
+              <p className="side-desc">
+                동전 개수와 가짜 동전 조건을 정해 저장하면 바로 풀거나 가족에게 문제를 낼 수 있어요.
+              </p>
+
+              <div className="creator-field">
+                <label htmlFor="coin-count-range">동전 개수 (6~12개)</label>
+                <div className="creator-range-row">
+                  <input
+                    id="coin-count-range"
+                    type="range"
+                    min={6}
+                    max={12}
+                    value={creatorCoinCount}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setCreatorCoinCount(next);
+                      if (creatorFakeIndex > next) setCreatorFakeIndex(next);
+                    }}
+                  />
+                  <span className="creator-value-pill">{creatorCoinCount}개</span>
+                </div>
+              </div>
+
+              <div className="creator-field">
+                <label>가짜 동전 번호 선택</label>
+                <div className="choice-grid">
+                  {Array.from({ length: creatorCoinCount }, (_, i) => i + 1).map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`choice-chip touch-target ${
+                        creatorFakeIndex === num ? 'is-selected' : ''
+                      }`}
+                      onClick={() => {
+                        soundFeedback.playTap();
+                        setCreatorFakeIndex(num);
+                      }}
+                    >
+                      {num}번
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="creator-field">
+                <label>무게 조건</label>
+                <div className="choice-grid">
+                  {(
+                    [
+                      ['lighter', '더 가벼움 (방향 인지)'],
+                      ['heavier', '더 무거움 (방향 인지)'],
+                      ['unknown', '방향 모름 (도전)']
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`choice-chip touch-target ${
+                        creatorWeightMode === mode ? 'is-selected' : ''
+                      }`}
+                      onClick={() => {
+                        soundFeedback.playTap();
+                        setCreatorWeightMode(mode);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {creatorWeightMode === 'unknown' && (
+                  <div className="pill pill-coral" style={{ alignSelf: 'flex-start', marginTop: 4 }}>
+                    방향 미인지 규칙: {creatorCoinCount}개 기준 최소{' '}
+                    {getMinWeighings(creatorCoinCount, 'unknown')}회 측정이 필요해요.
+                  </div>
+                )}
+              </div>
+
+              {creatorWeightMode === 'unknown' && (
+                <div className="creator-field">
+                  <label>실제 가짜 동전의 무게 (숨김 설정)</label>
+                  <div className="choice-grid">
+                    <button
+                      type="button"
+                      className={`choice-chip touch-target ${
+                        creatorActualDir === 'lighter' ? 'is-selected' : ''
+                      }`}
+                      onClick={() => setCreatorActualDir('lighter')}
+                    >
+                      실제로는 더 가벼움
+                    </button>
+                    <button
+                      type="button"
+                      className={`choice-chip touch-target ${
+                        creatorActualDir === 'heavier' ? 'is-selected' : ''
+                      }`}
+                      onClick={() => setCreatorActualDir('heavier')}
+                    >
+                      실제로는 더 무거움
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn-secondary touch-target"
+                  onClick={() => setIsCreatorOpen(false)}
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary touch-target"
+                  onClick={() => void handleSaveCustomProblem()}
+                >
+                  저장하고 시작하기
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              <div className="rule-banner">
+                <div className="rule-badges">
+                  <span className="pill pill-blue">{DIFFICULTY_LABELS[activeItem.difficulty]}</span>
+                  <span className="pill pill-teal">동전 {config.coinCount}개</span>
+                  <span
+                    className={`pill ${
+                      config.weightMode === 'unknown' ? 'pill-coral' : 'pill-amber'
+                    }`}
+                  >
+                    {weightRuleText}
+                  </span>
+                </div>
+                <span className="pill pill-blue">
+                  측정 {history.length}회 · 목표 {minWeighings}회
+                </span>
+              </div>
+
+              <div className="board-card">
+                <div className="scale-stage">
+                  {/* SVG 양팔저울 */}
+                  <div className="scale-svg-wrap">
+                    <svg className="scale-svg" viewBox="0 0 800 300" aria-label="양팔저울">
+                      {/* 받침대 */}
+                      <rect x="330" y="254" width="140" height="24" rx="12" fill="#2A6F97" />
+                      <rect x="386" y="96" width="28" height="164" rx="10" fill="#468FAF" />
+                      <circle cx="400" cy="96" r="18" fill="#F4A261" stroke="#FAF8F3" strokeWidth="5" />
+
+                      {/* 회전하는 저울대 + 양쪽 접시 */}
+                      <g
+                        className="scale-beam-group"
+                        style={{ transform: `rotate(${tiltAngle}deg)` }}
+                      >
+                        <rect x="145" y="88" width="510" height="16" rx="8" fill="#1E293B" />
+
+                        {/* 왼쪽 줄 & 접시 */}
+                        <line x1="185" y1="104" x2="135" y2="195" stroke="#64748B" strokeWidth="4" />
+                        <line x1="185" y1="104" x2="235" y2="195" stroke="#64748B" strokeWidth="4" />
+                        <path
+                          d="M115 195 Q185 232 255 195 Z"
+                          fill="#E9C46A"
+                          stroke="#C6911E"
+                          strokeWidth="3"
+                        />
+                        {/* 왼쪽 접시 동전 미니 표시 */}
+                        {leftPan.map((coin, idx) => {
+                          const offsetX = 185 + (idx - (leftPan.length - 1) / 2) * 28;
+                          return (
+                            <g key={coin} transform={`translate(${offsetX}, 178)`}>
+                              <circle r="13" fill="#FFE082" stroke="#B58214" strokeWidth="2.5" />
+                              <text
+                                textAnchor="middle"
+                                dy="4.5"
+                                fontSize="12"
+                                fontWeight="800"
+                                fill="#4A3200"
+                              >
+                                {coin}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* 오른쪽 줄 & 접시 */}
+                        <line x1="615" y1="104" x2="565" y2="195" stroke="#64748B" strokeWidth="4" />
+                        <line x1="615" y1="104" x2="665" y2="195" stroke="#64748B" strokeWidth="4" />
+                        <path
+                          d="M545 195 Q615 232 685 195 Z"
+                          fill="#2A9D8F"
+                          stroke="#207D72"
+                          strokeWidth="3"
+                        />
+                        {/* 오른쪽 접시 동전 미니 표시 */}
+                        {rightPan.map((coin, idx) => {
+                          const offsetX = 615 + (idx - (rightPan.length - 1) / 2) * 28;
+                          return (
+                            <g key={coin} transform={`translate(${offsetX}, 178)`}>
+                              <circle r="13" fill="#FFE082" stroke="#B58214" strokeWidth="2.5" />
+                              <text
+                                textAnchor="middle"
+                                dy="4.5"
+                                fontSize="12"
+                                fontWeight="800"
+                                fill="#4A3200"
+                              >
+                                {coin}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </g>
+                    </svg>
+                  </div>
+
+                  {/* 좌/우 접시 드롭존 (터치·드래그 공용) */}
+                  <div className="pan-drop-zones">
+                    <div
+                      ref={leftZoneRef}
+                      className={`pan-box ${
+                        hoverZone === 'left' || selectedCoin !== null ? 'is-drop-target' : ''
+                      }`}
+                      onClick={() => handleZoneTap('left')}
+                    >
+                      <div className="pan-box-header">
+                        <span>왼쪽 접시 ({leftPan.length}개)</span>
+                        {selectedCoin !== null && <span>여기를 탭해서 놓기</span>}
+                      </div>
+                      <div className="coin-row">
+                        {leftPan.map((coin) => (
+                          <button
+                            key={coin}
+                            type="button"
+                            className={`coin-chip touch-target ${
+                              dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
+                            }`}
+                            onPointerDown={(e) => handleCoinPointerDown(coin, e)}
+                            onPointerMove={handleCoinPointerMove}
+                            onPointerUp={(e) => handleCoinPointerUp(coin, 'left', e)}
+                            aria-label={`${coin}번 동전 (왼쪽 접시)`}
+                          >
+                            {coin}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div
+                      ref={rightZoneRef}
+                      className={`pan-box ${
+                        hoverZone === 'right' || selectedCoin !== null ? 'is-drop-target' : ''
+                      }`}
+                      onClick={() => handleZoneTap('right')}
+                    >
+                      <div className="pan-box-header">
+                        <span>오른쪽 접시 ({rightPan.length}개)</span>
+                        {selectedCoin !== null && <span>여기를 탭해서 놓기</span>}
+                      </div>
+                      <div className="coin-row">
+                        {rightPan.map((coin) => (
+                          <button
+                            key={coin}
+                            type="button"
+                            className={`coin-chip touch-target ${
+                              dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
+                            }`}
+                            onPointerDown={(e) => handleCoinPointerDown(coin, e)}
+                            onPointerMove={handleCoinPointerMove}
+                            onPointerUp={(e) => handleCoinPointerUp(coin, 'right', e)}
+                            aria-label={`${coin}번 동전 (오른쪽 접시)`}
+                          >
+                            {coin}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 동전 보관 트레이 */}
+                  <div
+                    ref={trayZoneRef}
+                    className={`coin-tray ${hoverZone === 'tray' ? 'is-drop-target' : ''}`}
+                    onClick={() => handleZoneTap('tray')}
+                  >
+                    <div className="coin-tray-header">
+                      <span>동전 보관함 ({trayCoins.length}개)</span>
+                      <span>
+                        {selectedCoin !== null
+                          ? `${selectedCoin}번 동전 선택됨 · 왼쪽 또는 오른쪽 접시를 탭하세요`
+                          : '동전을 접시로 드래그하거나 탭해서 올리세요'}
+                      </span>
+                    </div>
+                    <div className="coin-row">
+                      {trayCoins.map((coin) => (
+                        <button
+                          key={coin}
+                          type="button"
+                          className={`coin-chip touch-target ${
+                            selectedCoin === coin ? 'is-selected' : ''
+                          } ${
+                            dragState?.isDragging && dragState.coin === coin ? 'is-dragging' : ''
+                          }`}
+                          onPointerDown={(e) => handleCoinPointerDown(coin, e)}
+                          onPointerMove={handleCoinPointerMove}
+                          onPointerUp={(e) => handleCoinPointerUp(coin, 'tray', e)}
+                          aria-label={`${coin}번 동전`}
+                        >
+                          {coin}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 하단 액션 바 */}
+                  <div className="scale-actions">
+                    <button
+                      type="button"
+                      className="btn-secondary touch-target"
+                      onClick={handleClearPans}
+                      disabled={leftPan.length === 0 && rightPan.length === 0}
+                    >
+                      접시 비우기
+                    </button>
+
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <button
+                        type="button"
+                        className="btn-primary touch-target"
+                        onClick={handleWeigh}
+                        disabled={leftPan.length === 0 || rightPan.length === 0}
+                      >
+                        저울 측정하기
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-teal touch-target"
+                        onClick={() => {
+                          soundFeedback.playTap();
+                          setGuessModalOpen(true);
+                        }}
+                      >
+                        가짜 동전 찾았어요!
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </main>
+
+        {/* 우측 33%: 문제 안내, 측정 기록, 3단계 힌트 */}
+        <aside className="side-pane">
+          <section className="side-card">
+            <h3>문제 안내</h3>
+            <p className="side-desc">{activeItem.description}</p>
+            <div className="pill pill-blue" style={{ alignSelf: 'flex-start' }}>
+              {statusMessage}
+            </div>
+          </section>
+
+          <section className="side-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3>측정 기록</h3>
+              <button
+                type="button"
+                className="btn-secondary touch-target"
+                style={{ minHeight: 40, padding: '0 12px', fontSize: '0.86rem' }}
+                onClick={() => {
+                  soundFeedback.playTap();
+                  resetBoard();
+                }}
+              >
+                처음부터
+              </button>
+            </div>
+            {history.length === 0 ? (
+              <p className="hint-empty">아직 측정한 기록이 없어요. 동전을 올려 측정해 보세요.</p>
+            ) : (
+              <div className="history-list">
+                {history.map((rec) => (
+                  <div key={rec.step} className="history-row">
+                    <div>
+                      <strong>{rec.step}회</strong> · 왼 [{rec.left.join(', ')}] vs 오른 [
+                      {rec.right.join(', ')}]
+                    </div>
+                    <span className="history-outcome">{describeOutcome(rec.outcome)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <HintPanel
+            hints={activeItem.hints}
+            revealedLevel={revealedHint}
+            onRevealNext={() => setRevealedHint((prev) => Math.min(3, prev + 1))}
+          />
+        </aside>
+      </div>
+
+      {/* 드래그 중인 동전 고스트 */}
+      {dragState?.isDragging && (
+        <div
+          className="coin-chip coin-drag-ghost"
+          style={{ left: dragState.currentX, top: dragState.currentY }}
+        >
+          {dragState.coin}
+        </div>
+      )}
+
+      {/* 정답 제출 모달 */}
+      {guessModalOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="가짜 동전 고르기">
+          <div className="modal-card">
+            <h2>어느 동전이 가짜일까요?</h2>
+            <p>추리해서 찾은 가짜 동전 번호를 골라주세요.</p>
+
+            <div className="choice-grid">
+              {allCoins.map((coin) => (
+                <button
+                  key={coin}
+                  type="button"
+                  className={`choice-chip touch-target ${guessedCoin === coin ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    soundFeedback.playTap();
+                    setGuessedCoin(coin);
+                  }}
+                >
+                  {coin}번
+                </button>
+              ))}
+            </div>
+
+            {config.weightMode === 'unknown' && (
+              <div className="creator-field">
+                <label>가짜 동전은 진짜보다 어땠나요?</label>
+                <div className="choice-grid">
+                  <button
+                    type="button"
+                    className={`choice-chip touch-target ${
+                      guessedDirection === 'lighter' ? 'is-selected' : ''
+                    }`}
+                    onClick={() => setGuessedDirection('lighter')}
+                  >
+                    더 가벼워요
+                  </button>
+                  <button
+                    type="button"
+                    className={`choice-chip touch-target ${
+                      guessedDirection === 'heavier' ? 'is-selected' : ''
+                    }`}
+                    onClick={() => setGuessedDirection('heavier')}
+                  >
+                    더 무거워요
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary touch-target"
+                onClick={() => setGuessModalOpen(false)}
+              >
+                더 생각해 볼래요
+              </button>
+              <button
+                type="button"
+                className="btn-teal touch-target"
+                disabled={guessedCoin === null}
+                onClick={() => void handleSubmitGuess()}
+              >
+                정답 확인하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 해결 축하 모달 */}
+      {solvedState?.solved && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="문제 해결">
+          <div className="modal-card">
+            <h2>멋져요! 가짜 동전을 찾았어요</h2>
+            <p>{solvedState.message}</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary touch-target"
+                onClick={() => {
+                  soundFeedback.playTap();
+                  resetBoard();
+                }}
+              >
+                다시 해보기
+              </button>
+              <button
+                type="button"
+                className="btn-primary touch-target"
+                onClick={() => {
+                  const idx = allItems.findIndex((i) => i.id === activeItem.id);
+                  const next = allItems[(idx + 1) % allItems.length];
+                  handleSelectItem(next.id);
+                }}
+              >
+                다음 문제 풀기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
