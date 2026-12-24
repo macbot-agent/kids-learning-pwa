@@ -102,7 +102,7 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     const todayNode = week.find((d) => d.isToday);
     expect(todayNode?.dateKey).toBe('2026-12-24');
     expect(todayNode?.isAllDone).toBe(true);
-    expect(todayNode?.completedCount).toBe(2);
+    expect(todayNode?.completedCount).toBe(3);
   });
 
   it('목표 카드 확인 여부, 신문 기록, 힌트 생각 기록이 부모용 JSON 내보내기에 함께 포함된다', async () => {

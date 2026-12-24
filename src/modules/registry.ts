@@ -89,5 +89,16 @@ export const ACTIVITY_MODULES: ActivityModule[] = [
     accentColor: '#BE123C',
     badgeText: '경우의 수 · 확률 실험',
     component: lazy(() => import('./card-probability/CardProbabilityActivity'))
+  },
+  {
+    id: 'prime-cipher',
+    title: '합성수 암호',
+    subtitle: '큰 숫자를 소수 블록으로 쪼개고, 친구에게 낼 암호를 직접 만들어요.',
+    subject: 'math',
+    interactionType: 'puzzle',
+    icon: 'prime-cipher',
+    accentColor: '#6D28D9',
+    badgeText: '교과 · 소인수분해 전파 게임',
+    component: lazy(() => import('./prime-cipher/PrimeCipherActivity'))
   }
 ];

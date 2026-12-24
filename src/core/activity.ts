@@ -52,7 +52,8 @@ export type ModuleIconKey =
   | 'thought-dilemma'
   | 'knights-tour'
   | 'market-limits'
-  | 'card-probability';
+  | 'card-probability'
+  | 'prime-cipher';
 
 export interface ActivityModule {
   id: string;

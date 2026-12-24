@@ -53,7 +53,7 @@ export interface WeekDayInfo {
   dayOfMonth: number;
   isToday: boolean;
   isFuture: boolean;
-  completedCount: number; // 0..2 (Phase B 전까지 2단계 코스)
+  completedCount: number; // 0..3
   isAllDone: boolean;
 }
 
@@ -75,16 +75,16 @@ export const WEEKLY_EXPLORE_DEFAULTS: Record<number, string> = {
 };
 
 /**
- * Phase A 임시 교과 워밍업 추천 모듈 (Phase B에서 약수·배수 나무로 교체)
+ * 교과 루틴 기본 모듈 (Phase B 합성수 암호)
  */
 export const WEEKLY_CURRICULUM_DEFAULTS: Record<number, string> = {
-  1: 'water-jug',
-  2: 'balance-scale',
-  3: 'lever-balance',
-  4: 'nim-stones',
-  5: 'balance-scale',
-  6: 'water-jug',
-  0: 'lever-balance'
+  1: 'prime-cipher',
+  2: 'prime-cipher',
+  3: 'prime-cipher',
+  4: 'prime-cipher',
+  5: 'prime-cipher',
+  6: 'prime-cipher',
+  0: 'prime-cipher'
 };
 
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -119,13 +119,12 @@ export function createEmptyDayProgress(
 }
 
 /**
- * Phase B(소인수분해 나무) 전까지 코스는 2단계(오늘의 신문 + 오늘의 탐구)다.
- * 임시 교과 워밍업이 좋아하는 활동을 가로막지 않게 curriculumDone은 세지 않는다.
+ * 코스는 3단계(오늘의 신문 + 교과 루틴 + 오늘의 탐구)다.
  * 순서는 강제하지 않는다. 어느 단계부터 해도 발자국이 채워진다.
  */
 export function countCompletedSteps(day?: DayCourseProgress): number {
   if (!day) return 0;
-  return (day.newsDone ? 1 : 0) + (day.exploreDone ? 1 : 0);
+  return (day.newsDone ? 1 : 0) + (day.curriculumDone ? 1 : 0) + (day.exploreDone ? 1 : 0);
 }
 
 /**
@@ -154,7 +153,7 @@ export function getCurrentWeekDays(
       isToday: key === todayKey,
       isFuture: key > todayKey,
       completedCount,
-      isAllDone: completedCount === 2
+      isAllDone: completedCount === 3
     });
   }
   return result;

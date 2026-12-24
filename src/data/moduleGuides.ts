@@ -108,5 +108,17 @@ export const MODULE_GUIDES: Record<string, ModuleGuide> = {
       { icon: '🗂️', label: '돈으로 사도 될지 세 구역 중 한 곳에 놓아요' },
       { icon: '🤔', label: '오른쪽에 뜨는 반대 질문을 읽고 생각해 봐요' }
     ]
+  },
+  'prime-cipher': {
+    moduleId: 'prime-cipher',
+    title: '합성수 암호',
+    goal: '큰 숫자를 소수 블록으로 쪼개요.',
+    winCondition: '모든 블록이 소수가 되면 암호를 푼 거예요.',
+    stepGuide: '쪼갤 블록을 고르고, 나눌 소수를 눌러 보세요.',
+    demoSteps: [
+      { icon: '🔢', label: '암호 숫자를 보고 나눌 소수를 골라요' },
+      { icon: '✂️', label: '블록을 두 조각으로 쪼개요' },
+      { icon: '🔐', label: '모두 소수가 되면 암호 완성, 친구 암호도 만들어요' }
+    ]
   }
 };

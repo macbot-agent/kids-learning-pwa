@@ -129,6 +129,16 @@ function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
             <circle cx="24" cy="24" r="5" fill="currentColor" />
           </svg>
         );
+      case 'prime-cipher':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="8" y="10" width="32" height="20" rx="5" fill="#EDE9FE" stroke="currentColor" strokeWidth="2.6" />
+            <text x="24" y="25" textAnchor="middle" fontSize="13" fontWeight="900" fill="currentColor">60</text>
+            <circle cx="15" cy="38" r="5" fill="#2A9D8F" />
+            <circle cx="24" cy="38" r="5" fill="#E9C46A" />
+            <circle cx="33" cy="38" r="5" fill="#E76F51" />
+          </svg>
+        );
       case 'card-probability':
         return (
           <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
@@ -243,19 +253,19 @@ export function Lobby({
             <div>
               <h2>{childLabel}님의 오늘의 코스</h2>
               <p>
-                {todayCompletedCount === 2
+                {todayCompletedCount === 3
                   ? '오늘 발자국을 모두 채웠어요! 자유 놀이나 아빠와 함께도 해볼까요?'
-                  : `오늘의 발자국 ${todayCompletedCount} / 2 · 원하는 것부터 눌러도 돼요.`}
+                  : `오늘의 발자국 ${todayCompletedCount} / 3 · 원하는 것부터 눌러도 돼요.`}
               </p>
             </div>
             <div className="course-footprints" aria-label={`오늘 완료 ${todayCompletedCount}단계`}>
-              {[todayProgress.newsDone, todayProgress.exploreDone].map(
+              {[todayProgress.newsDone, todayProgress.curriculumDone, todayProgress.exploreDone].map(
                 (done, idx) => (
                   <span
                     key={idx}
                     className={`footprint-pill ${done ? 'is-done' : ''}`}
                   >
-                    {done ? '👣 완료' : idx === 0 ? '신문' : '탐구'}
+                    {done ? '👣 완료' : idx === 0 ? '신문' : idx === 1 ? '교과' : '탐구'}
                   </span>
                 )
               )}
@@ -286,7 +296,29 @@ export function Lobby({
             </article>
 
 
-            {/* 3단계: 탐구 활동 (1탭 교체 가능) */}
+            {/* 교과 루틴: 합성수 암호 */}
+            <article className={`course-step-card ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
+              <div className="course-step-top">
+                <span className="course-step-num">교과 루틴</span>
+                <span className={`course-done-badge ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
+                  {todayProgress.curriculumDone ? '👣 완료' : '합성수 암호'}
+                </span>
+              </div>
+              <h3>합성수 암호</h3>
+              <p>큰 숫자를 소수 블록으로 쪼개고 친구 암호를 만들어요.</p>
+              <button
+                type="button"
+                className={`${todayProgress.curriculumDone ? 'btn-secondary' : 'btn-primary'} touch-target course-step-btn`}
+                onClick={() => {
+                  soundFeedback.playTap();
+                  onStartCourseStep('curriculum', 'prime-cipher');
+                }}
+              >
+                {todayProgress.curriculumDone ? '한 번 더 하기' : '암호 풀기 →'}
+              </button>
+            </article>
+
+            {/* 탐구 활동 (1탭 교체 가능) */}
             <article className={`course-step-card ${todayProgress.exploreDone ? 'is-done' : ''}`}>
               <div className="course-step-top">
                 <span className="course-step-num">오늘의 탐구</span>
@@ -360,7 +392,7 @@ export function Lobby({
                   {day.isAllDone ? '👣' : day.dayOfMonth}
                 </div>
                 <div className="week-node-dots" aria-hidden="true">
-                  {[0, 1].map((dotIdx) => (
+                  {[0, 1, 2].map((dotIdx) => (
                     <span
                       key={dotIdx}
                       className={`week-dot ${day.completedCount > dotIdx ? 'is-filled' : ''}`}
