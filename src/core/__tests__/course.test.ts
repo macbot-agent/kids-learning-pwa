@@ -15,6 +15,7 @@ import {
   saveNewsEntry,
   setTodayExploreModule
 } from '../course';
+import { getTodayPilotArticle } from '../../components/DailyNewsModal';
 import { LocalActivityStore } from '../localStore';
 
 function createMemoryStorage(): Storage {
@@ -143,5 +144,11 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     expect(exported.news_entries).toHaveLength(1);
     expect(exported.hint_thoughts).toHaveLength(1);
     expect(exported.course).toBeDefined();
+  });
+
+  it('날짜(dateKey)가 지정된 오늘의 신문 카드는 해당 날짜에 최우선으로 선택된다', () => {
+    const xmasEve = new Date(2026, 11, 24);
+    const article = getTodayPilotArticle(xmasEve);
+    expect(article.id).toBe('pilot-news-00-supermoon');
   });
 });

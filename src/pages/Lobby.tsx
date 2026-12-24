@@ -191,7 +191,7 @@ export function Lobby({
   const curriculumModule =
     moduleMap.get(todayProgress.curriculumModuleId ?? 'water-jug') ?? modules[0];
   const exploreModule =
-    moduleMap.get(todayProgress.exploreModuleId ?? 'balance-scale') ?? modules[0];
+    moduleMap.get(todayProgress.exploreModuleId ?? 'knights-tour') ?? modules[0];
 
   const groupedBySubject = useMemo(() => {
     const map = new Map<Subject, ActivityModule[]>();

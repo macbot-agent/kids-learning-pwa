@@ -223,7 +223,7 @@ export default function LeverBalanceActivity({ store, childLabel, onExit }: Acti
                 setIsCreatorOpen(true);
               }}
             >
-              + 모빌 만들기
+              + 친구에게 낼 문제 만들기
             </button>
           </div>
 

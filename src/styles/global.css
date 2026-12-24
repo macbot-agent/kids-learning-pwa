@@ -2225,24 +2225,6 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.step-guide-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 20px;
-  background: linear-gradient(90deg, #eaf3f8 0%, #fef6e4 100%);
-  border-bottom: 1px solid #dfd7c4;
-  flex-shrink: 0;
-}
-
-.step-guide-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
 .step-guide-pill {
   flex-shrink: 0;
   padding: 4px 10px;
@@ -2260,13 +2242,6 @@ button:disabled {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.step-guide-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .step-guide-btn {

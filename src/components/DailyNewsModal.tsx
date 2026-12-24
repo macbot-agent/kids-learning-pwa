@@ -16,6 +16,8 @@ interface NewsFact {
 
 export interface PilotNewsArticle {
   id: string;
+  dateKey?: string;
+  shortLabel?: string;
   category: string;
   title: string;
   whyImportant: string;
@@ -28,6 +30,9 @@ export interface PilotNewsArticle {
 const PILOT_NEWS = pilotNewsRaw as PilotNewsArticle[];
 
 export function getTodayPilotArticle(date: Date = new Date()): PilotNewsArticle {
+  const todayKey = getLocalDateKey(date);
+  const exactMatch = PILOT_NEWS.find((a) => a.dateKey === todayKey);
+  if (exactMatch) return exactMatch;
   const daySeed = Math.floor(
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
   );
@@ -129,7 +134,7 @@ export function DailyNewsModal({ onClose, onComplete }: DailyNewsModalProps) {
               onClick={() => handleSelectArticle(idx)}
             >
               {idx === articleIdx ? '● ' : ''}
-              {item.category}
+              {item.shortLabel ?? item.category}
             </button>
           ))}
         </div>
