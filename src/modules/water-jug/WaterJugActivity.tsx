@@ -222,10 +222,10 @@ export default function WaterJugActivity({ store, childLabel, onExit }: Activity
 
   // SVG 물통 높이 계산 (최대 용량 비례)
   const maxCap = Math.max(config.capA, config.capB, 1);
-  const maxBodyH = 190;
-  const bodyHA = Math.max(100, Math.round((config.capA / maxCap) * maxBodyH));
-  const bodyHB = Math.max(100, Math.round((config.capB / maxCap) * maxBodyH));
-  const baseY = 248;
+  const maxBodyH = 178;
+  const bodyHA = Math.max(96, Math.round((config.capA / maxCap) * maxBodyH));
+  const bodyHB = Math.max(96, Math.round((config.capB / maxCap) * maxBodyH));
+  const baseY = 238;
   const fillHA = config.capA > 0 ? (jugState.a / config.capA) * bodyHA : 0;
   const fillHB = config.capB > 0 ? (jugState.b / config.capB) * bodyHB : 0;
 
@@ -371,76 +371,327 @@ export default function WaterJugActivity({ store, childLabel, onExit }: Activity
                 <div className="jug-stage">
                   <div className="jug-svg-wrap">
                     <svg viewBox="0 0 720 290" width="100%" height="100%" style={{ maxHeight: 320 }} aria-label="물통 두 개">
-                      {/* 물통 A */}
-                      <g
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleJugTap('a')}
-                        role="button"
-                        aria-label={`물통 A 현재 ${jugState.a}L`}
-                      >
-                        <rect
-                          x="140"
-                          y={baseY - bodyHA}
-                          width="140"
-                          height={bodyHA}
-                          rx="16"
-                          fill="#F8FAFC"
-                          stroke={selectedJug === 'a' ? '#E76F51' : '#2A6F97'}
-                          strokeWidth={selectedJug === 'a' ? 5 : 3.5}
-                        />
-                        <rect
-                          x="143"
-                          y={baseY - fillHA}
-                          width="134"
-                          height={Math.max(0, fillHA - 2)}
-                          rx="12"
-                          fill={jugState.a === config.target ? '#2A9D8F' : '#4EA8DE'}
-                          style={{ transition: 'all 0.35s ease' }}
-                        />
-                        <text x="210" y={baseY + 28} textAnchor="middle" fontSize="18" fontWeight="800" fill="#1E293B">
-                          물통 A ({jugState.a}L / {config.capA}L)
-                        </text>
-                        <text x="210" y={baseY - bodyHA - 12} textAnchor="middle" fontSize="14" fontWeight="700" fill="#475569">
-                          {selectedJug === 'a' ? '선택됨 · 물통 B를 탭해 붓기' : '탭해서 선택'}
-                        </text>
-                      </g>
+                      <defs>
+                        {/* 바닥 그림자 */}
+                        <radialGradient id="jug-floor-shadow" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#1E293B" stopOpacity="0.22" />
+                          <stop offset="68%" stopColor="#1E293B" stopOpacity="0.08" />
+                          <stop offset="100%" stopColor="#1E293B" stopOpacity="0" />
+                        </radialGradient>
 
-                      {/* 중앙 화살표 안내 */}
-                      <text x="360" y="155" textAnchor="middle" fontSize="26" fontWeight="800" fill="#94A3B8">
-                        ⇄
-                      </text>
+                        {/* 투명 유리 원통 질감 */}
+                        <linearGradient id="jug-glass-wall" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.72" />
+                          <stop offset="18%" stopColor="#E6F2FA" stopOpacity="0.32" />
+                          <stop offset="55%" stopColor="#F8FCFF" stopOpacity="0.16" />
+                          <stop offset="86%" stopColor="#B8D4E8" stopOpacity="0.32" />
+                          <stop offset="100%" stopColor="#8BB4D0" stopOpacity="0.48" />
+                        </linearGradient>
 
-                      {/* 물통 B */}
-                      <g
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleJugTap('b')}
-                        role="button"
-                        aria-label={`물통 B 현재 ${jugState.b}L`}
-                      >
-                        <rect
-                          x="440"
-                          y={baseY - bodyHB}
-                          width="140"
-                          height={bodyHB}
-                          rx="16"
-                          fill="#F8FAFC"
-                          stroke={selectedJug === 'b' ? '#E76F51' : '#2A9D8F'}
-                          strokeWidth={selectedJug === 'b' ? 5 : 3.5}
+                        {/* 일반 물 입체 원통 그라데이션 */}
+                        <linearGradient id="jug-water-blue" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#2679AD" />
+                          <stop offset="28%" stopColor="#66C6F4" />
+                          <stop offset="62%" stopColor="#3AA3D9" />
+                          <stop offset="100%" stopColor="#1C6391" />
+                        </linearGradient>
+                        <radialGradient id="jug-water-top-blue" cx="40%" cy="40%" r="65%">
+                          <stop offset="0%" stopColor="#B5E7FF" />
+                          <stop offset="60%" stopColor="#65C4F2" />
+                          <stop offset="100%" stopColor="#359AD0" />
+                        </radialGradient>
+
+                        {/* 목표 달성 물 입체 그라데이션 (에메랄드 틸) */}
+                        <linearGradient id="jug-water-teal" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#19786C" />
+                          <stop offset="28%" stopColor="#5CD6C7" />
+                          <stop offset="62%" stopColor="#2A9D8F" />
+                          <stop offset="100%" stopColor="#145E55" />
+                        </linearGradient>
+                        <radialGradient id="jug-water-top-teal" cx="40%" cy="40%" r="65%">
+                          <stop offset="0%" stopColor="#B6F3EA" />
+                          <stop offset="60%" stopColor="#56CFC0" />
+                          <stop offset="100%" stopColor="#248B7F" />
+                        </radialGradient>
+
+                        {/* 부드러운 드롭 섀도 */}
+                        <filter id="jug-soft-shadow" x="-15%" y="-15%" width="130%" height="135%">
+                          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#1E293B" floodOpacity="0.14" />
+                        </filter>
+                      </defs>
+
+                      {/* 실험대 바닥 은은한 선 */}
+                      <line x1="60" y1={baseY + 12} x2="660" y2={baseY + 12} stroke="#DFD8C8" strokeWidth="2" strokeLinecap="round" />
+
+                      {/* 물통 A, B 공통 렌더링 */}
+                      {(
+                        [
+                          {
+                            key: 'a' as const,
+                            label: '물통 A',
+                            cx: 205,
+                            cap: config.capA,
+                            val: jugState.a,
+                            bodyH: bodyHA,
+                            fillH: fillHA,
+                            accent: '#2A6F97'
+                          },
+                          {
+                            key: 'b' as const,
+                            label: '물통 B',
+                            cx: 515,
+                            cap: config.capB,
+                            val: jugState.b,
+                            bodyH: bodyHB,
+                            fillH: fillHB,
+                            accent: '#2A9D8F'
+                          }
+                        ] as const
+                      ).map((jug) => {
+                        const rx = 70;
+                        const ry = 11;
+                        const leftX = jug.cx - rx;
+                        const topY = baseY - jug.bodyH;
+                        const waterY = baseY - jug.fillH;
+                        const isTargetHit = jug.val === config.target;
+                        const isSelected = selectedJug === jug.key;
+                        const showTargetGuide = config.target <= jug.cap;
+                        const targetY = baseY - (config.target / jug.cap) * jug.bodyH;
+
+                        return (
+                          <g
+                            key={jug.key}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => handleJugTap(jug.key)}
+                            role="button"
+                            aria-label={`${jug.label} 현재 ${jug.val}L`}
+                          >
+                            {/* 바닥 그림자 */}
+                            <ellipse cx={jug.cx} cy={baseY + 10} rx={rx + 12} ry="11" fill="url(#jug-floor-shadow)" />
+
+                            {/* 선택 시 하이라이트 외곽 링 */}
+                            {isSelected && (
+                              <rect
+                                x={leftX - 8}
+                                y={topY - 16}
+                                width={rx * 2 + 16}
+                                height={jug.bodyH + 34}
+                                rx="24"
+                                fill="rgba(231, 111, 81, 0.08)"
+                                stroke="#E76F51"
+                                strokeWidth="3.5"
+                                strokeDasharray="8 5"
+                              />
+                            )}
+
+                            {/* 비커 뒷면 상단 림 & 유리 배경 */}
+                            <ellipse
+                              cx={jug.cx}
+                              cy={topY}
+                              rx={rx}
+                              ry={ry}
+                              fill="#EBF4FA"
+                              stroke={isSelected ? '#E76F51' : jug.accent}
+                              strokeWidth="2.5"
+                            />
+                            <rect
+                              x={leftX}
+                              y={topY}
+                              width={rx * 2}
+                              height={jug.bodyH}
+                              fill="#F7FBFE"
+                            />
+                            <ellipse
+                              cx={jug.cx}
+                              cy={baseY}
+                              rx={rx}
+                              ry={ry}
+                              fill="#DCEAF4"
+                            />
+
+                            {/* 입체 물 기둥 + 수면 타원(메니스커스) */}
+                            {jug.val > 0 && (
+                              <g>
+                                {/* 바닥 물 타원 */}
+                                <ellipse
+                                  cx={jug.cx}
+                                  cy={baseY - 1}
+                                  rx={rx - 3}
+                                  ry={ry - 2}
+                                  fill={isTargetHit ? '#156057' : '#1E6996'}
+                                />
+                                {/* 물 원통 몸체 */}
+                                <rect
+                                  x={leftX + 3}
+                                  y={waterY}
+                                  width={(rx - 3) * 2}
+                                  height={Math.max(0, jug.fillH - 1)}
+                                  fill={isTargetHit ? 'url(#jug-water-teal)' : 'url(#jug-water-blue)'}
+                                  style={{ transition: 'all 0.38s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                                />
+                                {/* 물 표면 타원 (입체 수면) */}
+                                <ellipse
+                                  cx={jug.cx}
+                                  cy={waterY}
+                                  rx={rx - 3}
+                                  ry={ry - 2}
+                                  fill={isTargetHit ? 'url(#jug-water-top-teal)' : 'url(#jug-water-top-blue)'}
+                                  stroke="rgba(255, 255, 255, 0.72)"
+                                  strokeWidth="1.6"
+                                  style={{ transition: 'all 0.38s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                                />
+                                {/* 물속 은은한 기포 장식 */}
+                                {jug.fillH > 28 && (
+                                  <g opacity="0.45">
+                                    <circle cx={jug.cx - 26} cy={waterY + 18} r="3.5" fill="#FFFFFF" />
+                                    <circle cx={jug.cx + 18} cy={waterY + 26} r="2.5" fill="#FFFFFF" />
+                                    {jug.fillH > 54 && (
+                                      <circle cx={jug.cx - 10} cy={waterY + 42} r="2.2" fill="#FFFFFF" />
+                                    )}
+                                  </g>
+                                )}
+                              </g>
+                            )}
+
+                            {/* 목표 눈금 가이드 점선 */}
+                            {showTargetGuide && (
+                              <g aria-hidden="true">
+                                <line
+                                  x1={leftX + 2}
+                                  y1={targetY}
+                                  x2={leftX + rx * 2 - 2}
+                                  y2={targetY}
+                                  stroke={isTargetHit ? '#0F766E' : '#D97706'}
+                                  strokeWidth="2.2"
+                                  strokeDasharray="6 4"
+                                />
+                                <rect
+                                  x={jug.key === 'a' ? leftX - 54 : leftX + rx * 2 + 6}
+                                  y={targetY - 11}
+                                  width="48"
+                                  height="22"
+                                  rx="8"
+                                  fill={isTargetHit ? '#2A9D8F' : '#FEF3C7'}
+                                  stroke={isTargetHit ? '#19786C' : '#E9A825'}
+                                  strokeWidth="1.5"
+                                />
+                                <text
+                                  x={jug.key === 'a' ? leftX - 30 : leftX + rx * 2 + 30}
+                                  y={targetY + 4}
+                                  textAnchor="middle"
+                                  fontSize="11.5"
+                                  fontWeight="800"
+                                  fill={isTargetHit ? '#FFFFFF' : '#925F00'}
+                                >
+                                  {config.target}L
+                                </text>
+                              </g>
+                            )}
+
+                            {/* 1L 단위 눈금선 */}
+                            {Array.from({ length: jug.cap - 1 }, (_, i) => i + 1).map((liter) => {
+                              const tickY = baseY - (liter / jug.cap) * jug.bodyH;
+                              const isMajor = liter % 2 === 0 || jug.cap <= 5;
+                              return (
+                                <line
+                                  key={liter}
+                                  x1={leftX + 8}
+                                  y1={tickY}
+                                  x2={leftX + (isMajor ? 22 : 16)}
+                                  y2={tickY}
+                                  stroke="rgba(30, 41, 59, 0.36)"
+                                  strokeWidth={isMajor ? 2 : 1.4}
+                                  strokeLinecap="round"
+                                />
+                              );
+                            })}
+
+                            {/* 유리 앞면 반사광 + 입체 외곽선 */}
+                            <g filter="url(#jug-soft-shadow)">
+                              <path
+                                d={`M ${leftX} ${topY} L ${leftX} ${baseY} A ${rx} ${ry} 0 0 0 ${leftX + rx * 2} ${baseY} L ${leftX + rx * 2} ${topY}`}
+                                fill="url(#jug-glass-wall)"
+                                stroke={isSelected ? '#E76F51' : jug.accent}
+                                strokeWidth={isSelected ? 4 : 3}
+                                strokeLinejoin="round"
+                              />
+                              {/* 유리 왼쪽 수직 하이라이트 */}
+                              <rect
+                                x={leftX + 12}
+                                y={topY + 14}
+                                width="11"
+                                height={Math.max(12, jug.bodyH - 22)}
+                                rx="5.5"
+                                fill="rgba(255, 255, 255, 0.48)"
+                              />
+                              <rect
+                                x={leftX + 28}
+                                y={topY + 18}
+                                width="4"
+                                height={Math.max(10, jug.bodyH - 34)}
+                                rx="2"
+                                fill="rgba(255, 255, 255, 0.32)"
+                              />
+                              {/* 상단 유리 테두리 앞쪽 림 */}
+                              <path
+                                d={`M ${leftX} ${topY} A ${rx} ${ry} 0 0 0 ${leftX + rx * 2} ${topY}`}
+                                fill="none"
+                                stroke={isSelected ? '#E76F51' : jug.accent}
+                                strokeWidth={isSelected ? 4 : 3}
+                              />
+                              <path
+                                d={`M ${leftX + 10} ${topY + 4} A ${rx - 10} ${ry - 3} 0 0 0 ${leftX + rx * 2 - 10} ${topY + 4}`}
+                                fill="none"
+                                stroke="rgba(255, 255, 255, 0.72)"
+                                strokeWidth="1.8"
+                              />
+                            </g>
+
+                            {/* 현재 용량 & 안내 라벨 */}
+                            <text
+                              x={jug.cx}
+                              y={baseY + 34}
+                              textAnchor="middle"
+                              fontSize="17"
+                              fontWeight="800"
+                              fill="#1E293B"
+                            >
+                              {jug.label} ({jug.val}L / {jug.cap}L)
+                            </text>
+                            <text
+                              x={jug.cx}
+                              y={topY - 22}
+                              textAnchor="middle"
+                              fontSize="13.5"
+                              fontWeight="800"
+                              fill={isSelected ? '#C2410C' : '#475569'}
+                            >
+                              {isSelected
+                                ? jug.key === 'a'
+                                  ? '선택됨 · 물통 B를 탭해 붓기'
+                                  : '선택됨 · 물통 A를 탭해 붓기'
+                                : '탭해서 선택'}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* 중앙 붓기 방향 표시 뱃지 */}
+                      <g transform="translate(360, 152)" aria-hidden="true">
+                        <circle
+                          r="24"
+                          fill={selectedJug ? '#FFF5F0' : '#FFFFFF'}
+                          stroke={selectedJug ? '#E76F51' : '#D4CEBE'}
+                          strokeWidth="2.5"
                         />
-                        <rect
-                          x="443"
-                          y={baseY - fillHB}
-                          width="134"
-                          height={Math.max(0, fillHB - 2)}
-                          rx="12"
-                          fill={jugState.b === config.target ? '#2A9D8F' : '#38BDF8'}
-                          style={{ transition: 'all 0.35s ease' }}
-                        />
-                        <text x="510" y={baseY + 28} textAnchor="middle" fontSize="18" fontWeight="800" fill="#1E293B">
-                          물통 B ({jugState.b}L / {config.capB}L)
-                        </text>
-                        <text x="510" y={baseY - bodyHB - 12} textAnchor="middle" fontSize="14" fontWeight="700" fill="#475569">
-                          {selectedJug === 'b' ? '선택됨 · 물통 A를 탭해 붓기' : '탭해서 선택'}
+                        <text
+                          textAnchor="middle"
+                          dy="8"
+                          fontSize="24"
+                          fontWeight="900"
+                          fill={selectedJug ? '#E76F51' : '#64748B'}
+                        >
+                          {selectedJug === 'a' ? '→' : selectedJug === 'b' ? '←' : '⇄'}
                         </text>
                       </g>
                     </svg>

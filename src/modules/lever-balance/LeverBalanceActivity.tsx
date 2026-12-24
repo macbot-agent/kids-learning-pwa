@@ -351,14 +351,109 @@ export default function LeverBalanceActivity({ store, childLabel, onExit }: Acti
 
               <div className="board-card">
                 <div className="lever-stage">
-                  {/* SVG 지레 보드 */}
+                  {/* SVG 지레 보드 (입체 과학 실험실 스타일) */}
                   <div className="lever-svg-wrap">
                     <svg viewBox="0 0 800 260" width="100%" height="100%" style={{ maxHeight: 280 }} aria-label="지레 시뮬레이션">
-                      {/* 받침점 삼각형 */}
-                      <polygon points="400,152 364,232 436,232" fill="#2A6F97" />
-                      <rect x="310" y="230" width="180" height="16" rx="8" fill="#1D5373" />
+                      <defs>
+                        {/* 바닥 그림자 */}
+                        <radialGradient id="lever-floor-shadow" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#1E293B" stopOpacity="0.24" />
+                          <stop offset="68%" stopColor="#1E293B" stopOpacity="0.08" />
+                          <stop offset="100%" stopColor="#1E293B" stopOpacity="0" />
+                        </radialGradient>
 
-                      {/* 회전하는 지레 막대 */}
+                        {/* 받침대 & 삼각 받침점 입체 음영 */}
+                        <linearGradient id="lever-base-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#4F95BC" />
+                          <stop offset="50%" stopColor="#2A6F97" />
+                          <stop offset="100%" stopColor="#184763" />
+                        </linearGradient>
+                        <linearGradient id="lever-fulcrum-left" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#5DA4C8" />
+                          <stop offset="100%" stopColor="#2A6F97" />
+                        </linearGradient>
+                        <linearGradient id="lever-fulcrum-right" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#1F5878" />
+                          <stop offset="100%" stopColor="#133A52" />
+                        </linearGradient>
+
+                        {/* 지레 막대 (원목/브러시드 메탈 베벨) */}
+                        <linearGradient id="lever-beam-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#526074" />
+                          <stop offset="35%" stopColor="#293548" />
+                          <stop offset="100%" stopColor="#121A26" />
+                        </linearGradient>
+
+                        {/* 황동 장식 & 피벗 */}
+                        <linearGradient id="lever-brass" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#9A6814" />
+                          <stop offset="32%" stopColor="#F6D57A" />
+                          <stop offset="68%" stopColor="#D99F2B" />
+                          <stop offset="100%" stopColor="#8A5A0C" />
+                        </linearGradient>
+                        <radialGradient id="lever-pivot-grad" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#FFF0B8" />
+                          <stop offset="50%" stopColor="#F4B254" />
+                          <stop offset="100%" stopColor="#9E5D0E" />
+                        </radialGradient>
+
+                        {/* 고정 추 (다크 슬레이트 메탈) */}
+                        <linearGradient id="lever-fixed-weight" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#7C8EA3" />
+                          <stop offset="40%" stopColor="#475569" />
+                          <stop offset="100%" stopColor="#1E293B" />
+                        </linearGradient>
+
+                        {/* 이동 추 (따뜻한 코랄-테라코타 3D 블록) */}
+                        <linearGradient id="lever-user-weight" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#F99F85" />
+                          <stop offset="40%" stopColor="#E76F51" />
+                          <stop offset="100%" stopColor="#A93C22" />
+                        </linearGradient>
+
+                        <filter id="lever-soft-shadow" x="-15%" y="-15%" width="130%" height="140%">
+                          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#1E293B" floodOpacity="0.2" />
+                        </filter>
+                      </defs>
+
+                      {/* 바닥 그림자 */}
+                      <ellipse cx="400" cy="246" rx="170" ry="10" fill="url(#lever-floor-shadow)" />
+
+                      {/* 입체 받침대 + 양면 음영 삼각 받침점 */}
+                      <g filter="url(#lever-soft-shadow)">
+                        <rect x="296" y="228" width="208" height="18" rx="9" fill="url(#lever-base-grad)" />
+                        <path
+                          d="M308 231 H492"
+                          stroke="rgba(255,255,255,0.38)"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        {/* 삼각 받침점 좌/우 면 분할로 3D 각도 연출 */}
+                        <polygon points="400,148 358,228 400,228" fill="url(#lever-fulcrum-left)" />
+                        <polygon points="400,148 400,228 442,228" fill="url(#lever-fulcrum-right)" />
+                        <line x1="400" y1="152" x2="400" y2="226" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
+
+                        {/* 받침점 위 하단 균형 눈금 호 */}
+                        <path
+                          d="M372 204 A36 36 0 0 0 428 204"
+                          fill="none"
+                          stroke="#F4EBD5"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          opacity="0.85"
+                        />
+                        <line
+                          x1="400"
+                          y1="205"
+                          x2="400"
+                          y2="217"
+                          stroke={torque.status === 'balanced' ? '#5EEAD4' : '#F6D57A'}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+                      </g>
+
+                      {/* 회전하는 지레 막대 + 눈금 + 3D 추 */}
                       <g
                         style={{
                           transform: `rotate(${torque.tiltDeg}deg)`,
@@ -366,41 +461,92 @@ export default function LeverBalanceActivity({ store, childLabel, onExit }: Acti
                           transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)'
                         }}
                       >
-                        <rect x="70" y="142" width="660" height="16" rx="8" fill="#334155" />
-                        <circle cx="400" cy="150" r="10" fill="#F4A261" />
+                        {/* 하단 균형 지침 바늘 */}
+                        <path
+                          d="M396 156 L400 206 L404 156 Z"
+                          fill={torque.status === 'balanced' ? '#2A9D8F' : '#F4A261'}
+                          stroke="#7C4D0C"
+                          strokeWidth="1.2"
+                        />
+
+                        {/* 입체 지레 막대 */}
+                        <g filter="url(#lever-soft-shadow)">
+                          <rect x="64" y="140" width="672" height="20" rx="9" fill="url(#lever-beam-grad)" />
+                          {/* 상단 광택 엣지 */}
+                          <path
+                            d="M74 143 H726"
+                            stroke="rgba(255,255,255,0.3)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                          {/* 양끝 황동 엔드캡 */}
+                          <rect x="60" y="138" width="14" height="24" rx="5" fill="url(#lever-brass)" />
+                          <rect x="726" y="138" width="14" height="24" rx="5" fill="url(#lever-brass)" />
+                        </g>
 
                         {/* 눈금 표시 (-5..-1, 1..5) */}
                         {LEVER_POSITIONS.map((pos) => {
                           const x = posToX(pos);
                           return (
                             <g key={pos} transform={`translate(${x}, 150)`}>
-                              <line x1="0" y1="-10" x2="0" y2="10" stroke="#FAF8F3" strokeWidth="3" />
-                              <text y="28" textAnchor="middle" fontSize="14" fontWeight="800" fill="#475569">
+                              <line x1="0" y1="-10" x2="0" y2="10" stroke="#F8FAFC" strokeWidth="2.8" strokeLinecap="round" />
+                              <circle cy="0" r="2.5" fill="#F6D57A" />
+                              <rect x="-11" y="17" width="22" height="19" rx="7" fill="#F2EEE4" stroke="#DCD4C0" strokeWidth="1.2" />
+                              <text y="31" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#334155">
                                 {Math.abs(pos)}
                               </text>
                             </g>
                           );
                         })}
 
-                        {/* 고정 추 */}
+                        {/* 고정 추 (3D 다크 메탈 실험실 추) */}
                         {config.fixedWeights.map((fw, idx) => {
                           const x = posToX(fw.position);
                           return (
-                            <g key={`fixed-${idx}`} transform={`translate(${x}, 110)`}>
-                              <rect x="-24" y="-14" width="48" height="44" rx="10" fill="#475569" stroke="#1E293B" strokeWidth="3" />
-                              <text textAnchor="middle" y="14" fontSize="18" fontWeight="900" fill="#FFFFFF">
+                            <g key={`fixed-${idx}`} transform={`translate(${x}, 112)`}>
+                              {/* 막대 위 접촉 그림자 */}
+                              <ellipse cx="0" cy="28" rx="23" ry="4" fill="rgba(15, 23, 42, 0.28)" />
+                              {/* 상단 금속 고리 */}
+                              <path
+                                d="M-9 -16 C-9 -25, 9 -25, 9 -16"
+                                fill="none"
+                                stroke="#64748B"
+                                strokeWidth="3.5"
+                                strokeLinecap="round"
+                              />
+                              {/* 입체 사다리꼴 추 몸체 */}
+                              <g filter="url(#lever-soft-shadow)">
+                                <path
+                                  d="M-20 -16 L20 -16 L25 27 L-25 27 Z"
+                                  fill="url(#lever-fixed-weight)"
+                                  stroke="#1E293B"
+                                  strokeWidth="2.2"
+                                  strokeLinejoin="round"
+                                />
+                                <path
+                                  d="M-16 -12 L16 -12"
+                                  stroke="rgba(255,255,255,0.42)"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                />
+                                <rect x="-18" y="-4" width="6" height="24" rx="3" fill="rgba(255,255,255,0.16)" />
+                              </g>
+                              <text textAnchor="middle" y="13" fontSize="18" fontWeight="900" fill="#FFFFFF">
                                 {fw.mass}
                               </text>
                               {formulaVisible && (
-                                <text textAnchor="middle" y="-22" fontSize="12" fontWeight="800" fill="#1E293B">
-                                  {fw.mass}×{Math.abs(fw.position)}={fw.mass * Math.abs(fw.position)}
-                                </text>
+                                <g transform="translate(0, -35)">
+                                  <rect x="-32" y="-11" width="64" height="20" rx="10" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1.2" />
+                                  <text textAnchor="middle" y="3" fontSize="11.5" fontWeight="800" fill="#1E293B">
+                                    {fw.mass}×{Math.abs(fw.position)}={fw.mass * Math.abs(fw.position)}
+                                  </text>
+                                </g>
                               )}
                             </g>
                           );
                         })}
 
-                        {/* 사용자가 올린 추 */}
+                        {/* 사용자가 올린 추 (3D 코랄 실험실 추 · 탭하면 보관함 복귀) */}
                         {placedWeights
                           .filter((w) => w.position !== null)
                           .map((pw) => {
@@ -409,22 +555,60 @@ export default function LeverBalanceActivity({ store, childLabel, onExit }: Acti
                             return (
                               <g
                                 key={pw.id}
-                                transform={`translate(${x}, 110)`}
+                                transform={`translate(${x}, 112)`}
                                 style={{ cursor: 'pointer' }}
                                 onClick={() => void handlePlaceWeight(null, pw.id)}
                               >
-                                <rect x="-24" y="-14" width="48" height="44" rx="10" fill="#E76F51" stroke="#B44226" strokeWidth="3" />
-                                <text textAnchor="middle" y="14" fontSize="18" fontWeight="900" fill="#FFFFFF">
+                                <ellipse cx="0" cy="28" rx="23" ry="4" fill="rgba(120, 35, 18, 0.28)" />
+                                {/* 상단 황동 고리 */}
+                                <path
+                                  d="M-9 -16 C-9 -25, 9 -25, 9 -16"
+                                  fill="none"
+                                  stroke="#D99F2B"
+                                  strokeWidth="3.5"
+                                  strokeLinecap="round"
+                                />
+                                <g filter="url(#lever-soft-shadow)">
+                                  <path
+                                    d="M-20 -16 L20 -16 L25 27 L-25 27 Z"
+                                    fill="url(#lever-user-weight)"
+                                    stroke="#9A3412"
+                                    strokeWidth="2.2"
+                                    strokeLinejoin="round"
+                                  />
+                                  <path
+                                    d="M-16 -12 L16 -12"
+                                    stroke="rgba(255,255,255,0.48)"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                  />
+                                  <rect x="-18" y="-4" width="6" height="24" rx="3" fill="rgba(255,255,255,0.22)" />
+                                </g>
+                                <text textAnchor="middle" y="13" fontSize="18" fontWeight="900" fill="#FFFFFF">
                                   {pw.mass}
                                 </text>
                                 {formulaVisible && (
-                                  <text textAnchor="middle" y="-22" fontSize="12" fontWeight="800" fill="#B44226">
-                                    {pw.mass}×{Math.abs(pos)}={pw.mass * Math.abs(pos)}
-                                  </text>
+                                  <g transform="translate(0, -35)">
+                                    <rect x="-32" y="-11" width="64" height="20" rx="10" fill="#FDEEE9" stroke="#E76F51" strokeWidth="1.2" />
+                                    <text textAnchor="middle" y="3" fontSize="11.5" fontWeight="800" fill="#B44226">
+                                      {pw.mass}×{Math.abs(pos)}={pw.mass * Math.abs(pos)}
+                                    </text>
+                                  </g>
                                 )}
                               </g>
                             );
                           })}
+
+                        {/* 중앙 황동 피벗 볼트 */}
+                        <circle cx="400" cy="150" r="14" fill="url(#lever-pivot-grad)" stroke="#FAF8F3" strokeWidth="3" />
+                        <circle
+                          cx="400"
+                          cy="150"
+                          r="5.5"
+                          fill={torque.status === 'balanced' ? '#2A9D8F' : '#FFF3C4'}
+                          stroke="#8C4E08"
+                          strokeWidth="1.5"
+                        />
                       </g>
                     </svg>
                   </div>
