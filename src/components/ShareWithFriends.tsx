@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ActivityItem, ActivityModule, ActivityStore } from '../core/activity';
 import { MODULE_GUIDES } from '../data/moduleGuides';
-import { getShowToday, loadShowTomorrow, saveShowTomorrow } from '../core/share';
+import { getTomorrowDateKey, loadShowTomorrow, saveShowTomorrow } from '../core/share';
+import { setPendingItemId } from '../core/pendingItem';
 import { soundFeedback } from '../core/sound';
 
 interface ShareWithFriendsProps {
@@ -25,8 +26,12 @@ export function ShareWithFriends({
 }: ShareWithFriendsProps) {
   const [customItems, setCustomItems] = useState<ActivityItem[]>([]);
   const [teachModuleId, setTeachModuleId] = useState<string | null>(null);
-  const [showToday] = useState(() => getShowToday());
-  const [picked, setPicked] = useState<string | null>(() => loadShowTomorrow()?.text ?? null);
+  const [picked, setPicked] = useState<string | null>(() => {
+    const saved = loadShowTomorrow();
+    return saved && saved.dateKey >= getTomorrowDateKey(new Date(Date.now() - 86400000))
+      ? saved.text
+      : null;
+  });
 
   useEffect(() => {
     let alive = true;
@@ -54,12 +59,6 @@ export function ShareWithFriends({
         <h3 className="subject-heading">친구에게 보여주기</h3>
         <span className="weekly-map-caption">배운 것을 친구에게 가르쳐 보세요</span>
       </div>
-
-      {showToday && (
-        <p className="share-today-banner">
-          오늘 친구에게 보여주기로 한 것: <strong>{showToday.text}</strong>
-        </p>
-      )}
 
       <h4 className="free-play-subhead">가르치기 카드</h4>
       <div className="choice-grid">
@@ -118,6 +117,7 @@ export function ShareWithFriends({
               className="choice-chip touch-target"
               onClick={() => {
                 soundFeedback.playTap();
+                setPendingItemId(item.id);
                 onSelectModule(item.module_id);
               }}
             >

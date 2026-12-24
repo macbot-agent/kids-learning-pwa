@@ -5,6 +5,7 @@ import {
   type ActivityProps
 } from '../../core/activity';
 import { createResultId } from '../../core/localStore';
+import { consumePendingItemId } from '../../core/pendingItem';
 import { soundFeedback } from '../../core/sound';
 import { useActiveDuration } from '../../core/useActiveDuration';
 import { HintPanel } from '../../components/HintPanel';
@@ -33,7 +34,7 @@ interface TurnLog {
 export default function NimStonesActivity({ store, childLabel, onExit }: ActivityProps) {
   const [customItems, setCustomItems] = useState<ActivityItem<NimConfig>[]>([]);
   const [generatedItem, setGeneratedItem] = useState<ActivityItem<NimConfig> | null>(null);
-  const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[1]?.id ?? DEFAULT_ITEMS[0].id);
+  const [activeItemId, setActiveItemId] = useState<string>(() => consumePendingItemId(DEFAULT_ITEMS[1]?.id ?? DEFAULT_ITEMS[0].id));
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
 
   // 게임 상태

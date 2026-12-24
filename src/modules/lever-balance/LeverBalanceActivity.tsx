@@ -5,6 +5,7 @@ import {
   type ActivityProps
 } from '../../core/activity';
 import { createResultId } from '../../core/localStore';
+import { consumePendingItemId } from '../../core/pendingItem';
 import { soundFeedback } from '../../core/sound';
 import { useActiveDuration } from '../../core/useActiveDuration';
 import { HintPanel } from '../../components/HintPanel';
@@ -36,7 +37,7 @@ function makeInitialWeights(masses: number[]): PlacedWeight[] {
 export default function LeverBalanceActivity({ store, childLabel, onExit }: ActivityProps) {
   const [customItems, setCustomItems] = useState<ActivityItem<LeverConfig>[]>([]);
   const [generatedItem, setGeneratedItem] = useState<ActivityItem<LeverConfig> | null>(null);
-  const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[0].id);
+  const [activeItemId, setActiveItemId] = useState<string>(() => consumePendingItemId(DEFAULT_ITEMS[0].id));
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
 
   const allItems = useMemo(() => [...DEFAULT_ITEMS, ...customItems], [customItems]);

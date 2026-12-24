@@ -5,6 +5,7 @@ import {
   type ActivityProps
 } from '../../core/activity';
 import { createResultId } from '../../core/localStore';
+import { consumePendingItemId } from '../../core/pendingItem';
 import { soundFeedback } from '../../core/sound';
 import { useActiveDuration } from '../../core/useActiveDuration';
 import { HintPanel } from '../../components/HintPanel';
@@ -35,7 +36,7 @@ interface StepRecord {
 export default function WaterJugActivity({ store, childLabel, onExit }: ActivityProps) {
   const [customItems, setCustomItems] = useState<ActivityItem<WaterJugConfig>[]>([]);
   const [generatedItem, setGeneratedItem] = useState<ActivityItem<WaterJugConfig> | null>(null);
-  const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[2]?.id ?? DEFAULT_ITEMS[0].id);
+  const [activeItemId, setActiveItemId] = useState<string>(() => consumePendingItemId(DEFAULT_ITEMS[2]?.id ?? DEFAULT_ITEMS[0].id));
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
 
   // 진행 상태

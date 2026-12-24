@@ -17,6 +17,7 @@ import { soundFeedback } from '../core/sound';
 import { getTodayPilotArticle } from '../components/DailyNewsModal';
 import { ParentExportButton } from '../components/ParentExportButton';
 import { ShareWithFriends } from '../components/ShareWithFriends';
+import { getShowToday } from '../core/share';
 import { TopBar } from '../components/TopBar';
 
 interface LobbyProps {
@@ -228,6 +229,12 @@ export function Lobby({
               이어서 하기 →
             </button>
           </section>
+        )}
+
+        {getShowToday() && (
+          <p className="share-today-banner">
+            오늘 친구에게 보여주기로 한 것: <strong>{getShowToday()?.text}</strong>
+          </p>
         )}
 
         {/* 1. 오늘의 코스 (첫 화면 상단, 가장 크게) */}
