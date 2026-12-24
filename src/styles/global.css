@@ -2924,3 +2924,22 @@ button:disabled {
 
 
 
+
+/* 친구에게 보여주기 (전파 축) */
+.share-today-banner {
+  background: #fff7e6;
+  border: 1px solid #f2d492;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin: 0 0 14px;
+}
+.teach-card {
+  background: var(--surface, #fff);
+  border: 2px solid #2a9d8f55;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 14px 0;
+}
+.teach-card-goal { font-size: 1.25rem; font-weight: 700; margin: 8px 0; }
+.teach-card-steps { font-size: 1.1rem; line-height: 1.9; margin: 0; padding-left: 1.4em; }
+.teach-card-win { color: var(--muted, #64748b); margin: 10px 0 0; }

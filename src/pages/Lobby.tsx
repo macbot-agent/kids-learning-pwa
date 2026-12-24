@@ -16,6 +16,7 @@ import {
 import { soundFeedback } from '../core/sound';
 import { getTodayPilotArticle } from '../components/DailyNewsModal';
 import { ParentExportButton } from '../components/ParentExportButton';
+import { ShareWithFriends } from '../components/ShareWithFriends';
 import { TopBar } from '../components/TopBar';
 
 interface LobbyProps {
@@ -363,6 +364,15 @@ export function Lobby({
             ))}
           </div>
         </section>
+
+        {/* 친구에게 보여주기 (전파 축) */}
+        <ShareWithFriends
+          modules={modules}
+          store={store}
+          todayNewsTitle={todayNews.title}
+          exploreTitle={exploreModule.title}
+          onSelectModule={onSelectModule}
+        />
 
         {/* 3. 아빠와 함께 */}
         <section className="subject-section" aria-label="아빠와 함께">
