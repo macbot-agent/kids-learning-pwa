@@ -5,7 +5,12 @@ import {
   type ActivityStore,
   type ExportPayload
 } from './activity';
-import { loadCourseData, loadIntroSeenMap, loadNewsEntries } from './course';
+import {
+  loadCourseData,
+  loadHintThoughts,
+  loadIntroSeenMap,
+  loadNewsEntries
+} from './course';
 
 export const RESULTS_STORAGE_KEY = 'learning_app.results.v1';
 export const CUSTOM_ITEMS_STORAGE_KEY = 'learning_app.custom_items.v1';
@@ -100,6 +105,7 @@ export class LocalActivityStore implements ActivityStore {
     const course = loadCourseData(this.storage);
     const intro_seen = loadIntroSeenMap(this.storage);
     const news_entries = loadNewsEntries(this.storage);
+    const hint_thoughts = loadHintThoughts(this.storage);
     return {
       exported_at: new Date().toISOString(),
       app_version: APP_VERSION,
@@ -108,7 +114,8 @@ export class LocalActivityStore implements ActivityStore {
       custom_items,
       course: course as unknown as Record<string, unknown>,
       intro_seen,
-      news_entries
+      news_entries,
+      hint_thoughts
     };
   }
 }

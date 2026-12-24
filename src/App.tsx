@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useMemo, useState } from 'react';
 import { DEFAULT_CHILD_LABEL, type ActivityResult, type ActivityStore } from './core/activity';
+import { ActivityGuideContext } from './core/activityGuideContext';
 import {
   getLocalDateKey,
   loadCourseData,
@@ -10,7 +11,7 @@ import {
   setTodayExploreModule,
   type CourseStepKey
 } from './core/course';
-import { localActivityStore } from './core/localStore';
+import { createResultId, localActivityStore } from './core/localStore';
 import { soundFeedback } from './core/sound';
 import { MODULE_GUIDES } from './data/moduleGuides';
 import { ACTIVITY_MODULES } from './modules/registry';
@@ -84,13 +85,30 @@ export function App() {
     setCourseData(nextCourse);
   }, []);
 
+  // 수동 코스 완료 시에도 활동 로그(outcome_type: 'explored')를 함께 남겨 기록 정합성 유지
   const handleCompleteCurrentCourseStep = useCallback(() => {
-    if (!activeCourseStep) return;
+    if (!activeCourseStep || !activeModule) return;
     soundFeedback.playSuccess();
+    void localActivityStore.saveResult({
+      id: createResultId('course'),
+      child_label: DEFAULT_CHILD_LABEL,
+      module_id: activeModule.id,
+      subject: activeModule.subject,
+      interaction_type: activeModule.interactionType,
+      outcome_type: 'explored',
+      attempts: 1,
+      duration_sec: 0,
+      max_hint_level: 0,
+      detail_json: {
+        completed_via: 'course_manual_check',
+        course_step: activeCourseStep
+      },
+      finished_at: new Date().toISOString()
+    });
     const nextCourse = markCourseStepDone(activeCourseStep);
     setCourseData(nextCourse);
     setActiveCourseStep(null);
-  }, [activeCourseStep]);
+  }, [activeCourseStep, activeModule]);
 
   const handleExitModule = useCallback(() => {
     setActiveModuleId(null);
@@ -117,45 +135,25 @@ export function App() {
     };
   }, [activeCourseStep]);
 
+  const guideContextValue = useMemo(
+    () => ({
+      moduleId: activeModuleId,
+      guide: activeGuide,
+      activeCourseStep,
+      onOpenGoalCard: () => setShowGoalCard(true),
+      onCompleteCourseStep: handleCompleteCurrentCourseStep
+    }),
+    [activeModuleId, activeGuide, activeCourseStep, handleCompleteCurrentCourseStep]
+  );
+
   const ActiveComponent = activeModule?.component ?? null;
 
   return (
-    <>
+    <ActivityGuideContext.Provider value={guideContextValue}>
       <OrientationOverlay />
 
       {ActiveComponent && activeModule ? (
         <div className="activity-frame">
-          {/* 모든 모듈 공통: 상단 1줄 단계 안내 + 목표 카드 다시 보기 + 코스 완료 표시 */}
-          {activeGuide && (
-            <div className="step-guide-bar" role="region" aria-label="지금 할 일 안내">
-              <div className="step-guide-left">
-                <span className="step-guide-pill">지금 할 일</span>
-                <span className="step-guide-text">{activeGuide.stepGuide}</span>
-              </div>
-              <div className="step-guide-actions">
-                {activeCourseStep && (
-                  <button
-                    type="button"
-                    className="step-guide-btn is-course touch-target"
-                    onClick={handleCompleteCurrentCourseStep}
-                  >
-                    오늘 코스 완료 👣
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="step-guide-btn touch-target"
-                  onClick={() => {
-                    soundFeedback.playTap();
-                    setShowGoalCard(true);
-                  }}
-                >
-                  ? 방법 보기
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="activity-frame-body">
             <Suspense
               fallback={
@@ -209,7 +207,7 @@ export function App() {
           )}
         </>
       )}
-    </>
+    </ActivityGuideContext.Provider>
   );
 }
 

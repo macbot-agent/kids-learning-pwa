@@ -159,7 +159,7 @@ export function DailyNewsModal({ onClose, onComplete }: DailyNewsModalProps) {
               rel="noopener noreferrer"
               className="btn-outline touch-target news-link-btn"
             >
-              기사 원문 더 보기 ↗
+              기사 보러 가기 ↗
             </a>
           </div>
         </section>

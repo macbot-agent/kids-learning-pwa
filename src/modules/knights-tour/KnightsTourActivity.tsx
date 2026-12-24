@@ -390,7 +390,7 @@ export default function KnightsTourActivity({ store, childLabel, onExit }: Activ
               </span>
               {badParity && (
                 <span className="pill pill-coral">
-                  홀수 보드 패리티 경고: 모서리와 같은 색에서 출발해야 완주 가능해요
+                  홀수 판 힌트: 모서리와 같은 색 칸에서 시작해야 끝까지 갈 수 있어요
                 </span>
               )}
             </div>

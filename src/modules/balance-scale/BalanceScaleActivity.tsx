@@ -315,7 +315,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
       setGuessModalOpen(false);
       const efficiencyMsg =
         history.length >= 1 && history.length <= minWeighings
-          ? `최소 측정(${minWeighings}회) 이내에 완벽하게 찾아냈어요!`
+          ? `목표 횟수(${minWeighings}번) 안에 완벽하게 찾아냈어요!`
           : `총 ${history.length}번 측정해서 가짜 동전 ${config.fakeIndex}번을 찾아냈어요!`;
       setSolvedState({
         solved: true,
@@ -376,7 +376,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
       difficulty: 'custom',
       description: `직접 만든 문제예요! 동전 ${creatorCoinCount}개 중 가짜 동전 1개를 찾아보세요.${
         creatorWeightMode === 'unknown'
-          ? ` 방향을 모르므로 최소 ${minW}회 측정이 필요해요.`
+          ? ` 가벼운지 무거운지 모르니 ${minW}번 안에 찾아보세요.`
           : ''
       }`,
       hints: buildCustomBalanceHints(creatorCoinCount, creatorWeightMode),
@@ -411,7 +411,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
       ? '조건: 가짜 동전은 더 가벼워요'
       : config.weightMode === 'heavier'
       ? '조건: 가짜 동전은 더 무거워요'
-      : `방향 모름 · ${config.coinCount}개 기준 최소 ${minWeighings}회 측정 필요`;
+      : `가벼운지 무거운지 몰라요 · ${minWeighings}번 안에 찾아보세요`;
 
   const canConfirmGuess =
     guessedCoin !== null && (config.weightMode !== 'unknown' || guessedDirection !== null);
@@ -507,9 +507,9 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                 <div className="choice-grid">
                   {(
                     [
-                      ['lighter', '더 가벼움 (방향 인지)'],
-                      ['heavier', '더 무거움 (방향 인지)'],
-                      ['unknown', '방향 모름 (도전)']
+                      ['lighter', '더 가벼워요'],
+                      ['heavier', '더 무거워요'],
+                      ['unknown', '가벼운지 무거운지 몰라요 (도전)']
                     ] as const
                   ).map(([mode, label]) => (
                     <button
@@ -529,8 +529,8 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                 </div>
                 {creatorWeightMode === 'unknown' && (
                   <div className="pill pill-coral" style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-                    방향 미인지 규칙: {creatorCoinCount}개 기준 최소{' '}
-                    {getMinWeighings(creatorCoinCount, 'unknown')}회 측정이 필요해요.
+                    가벼운지 무거운지 모를 때는 {creatorCoinCount}개 기준{' '}
+                    {getMinWeighings(creatorCoinCount, 'unknown')}번 측정이 필요해요.
                   </div>
                 )}
               </div>

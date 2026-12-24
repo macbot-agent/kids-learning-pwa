@@ -2214,6 +2214,17 @@ button:disabled {
   overflow: hidden;
 }
 
+.step-guide-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 20px;
+  background: linear-gradient(90deg, #eaf3f8 0%, #fef6e4 100%);
+  border-bottom: 1px solid #dfd7c4;
+  flex-shrink: 0;
+}
+
 .step-guide-bar {
   display: flex;
   align-items: center;
@@ -2452,8 +2463,8 @@ button:disabled {
 
 .hint-thought-input {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 2px solid var(--border-subtle);
   background: var(--bg-canvas);
@@ -2598,9 +2609,8 @@ button:disabled {
 }
 
 .course-swap-btn {
-  padding: 0 10px;
-  min-height: 36px;
-  border-radius: 10px;
+  padding: 0 12px;
+  border-radius: 12px;
   background: var(--bg-tint-amber);
   color: #8c5a00;
   font-size: 0.8rem;
@@ -2820,8 +2830,7 @@ button:disabled {
 }
 
 .news-switch-tab {
-  padding: 0 12px;
-  min-height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   background: var(--bg-soft);
   color: var(--ink-secondary);

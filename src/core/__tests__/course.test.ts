@@ -5,11 +5,13 @@ import {
   getDefaultExploreModuleId,
   getLocalDateKey,
   loadCourseData,
+  loadHintThoughts,
   loadIntroSeenMap,
   loadNewsEntries,
   markCourseStepDone,
   markIntroSeen,
   saveCourseResume,
+  saveHintThought,
   saveNewsEntry,
   setTodayExploreModule
 } from '../course';
@@ -40,7 +42,7 @@ function createMemoryStorage(): Storage {
 }
 
 describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
-  it('날짜별 3단계 코스 완료 및 이어하기 해제를 정확히 처리한다', () => {
+  it('날짜별 3단계 코스 완료 및 어제/오늘 이어하기 해제를 정확히 처리한다', () => {
     const storage = createMemoryStorage();
     const day = new Date(2026, 11, 24); // 2026-12-24 (목)
     const key = getLocalDateKey(day);
@@ -66,6 +68,20 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     const afterExplore = markCourseStepDone('explore', day, storage);
     expect(countCompletedSteps(afterExplore.days[key])).toBe(2);
     expect(afterExplore.resume).toBeNull();
+
+    // 어제 날짜의 이어하기 배너가 남아 있을 때 오늘 코스를 완료하면 정리된다
+    saveCourseResume(
+      {
+        dateKey: '2026-12-23',
+        step: 'explore',
+        moduleId: 'balance-scale',
+        title: '양팔저울 추리',
+        updatedAt: '2026-12-23T08:00:00.000Z'
+      },
+      storage
+    );
+    const afterNextDayDone = markCourseStepDone('curriculum', day, storage);
+    expect(afterNextDayDone.resume).toBeNull();
   });
 
   it('오늘의 탐구 모듈을 1탭으로 교체하고 주간 지도를 월~일 7일로 계산한다', () => {
@@ -88,7 +104,7 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     expect(todayNode?.completedCount).toBe(3);
   });
 
-  it('목표 카드 확인 여부, 신문 기록이 부모용 JSON 내보내기에 함께 포함된다', async () => {
+  it('목표 카드 확인 여부, 신문 기록, 힌트 생각 기록이 부모용 JSON 내보내기에 함께 포함된다', async () => {
     const storage = createMemoryStorage();
     markIntroSeen('balance-scale', storage);
     expect(loadIntroSeenMap(storage)['balance-scale']).toBe(true);
@@ -108,10 +124,24 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     );
     expect(loadNewsEntries(storage)).toHaveLength(1);
 
+    saveHintThought(
+      {
+        id: 'ht_1',
+        dateKey: '2026-12-24',
+        moduleId: 'balance-scale',
+        chip: '규칙을 찾다가 헷갈렸어요',
+        note: '3개씩 나누는 게 헷갈림',
+        createdAt: '2026-12-24T06:10:00.000Z'
+      },
+      storage
+    );
+    expect(loadHintThoughts(storage)).toHaveLength(1);
+
     const store = new LocalActivityStore(storage);
     const exported = await store.exportAll('둘째');
     expect(exported.intro_seen?.['balance-scale']).toBe(true);
     expect(exported.news_entries).toHaveLength(1);
+    expect(exported.hint_thoughts).toHaveLength(1);
     expect(exported.course).toBeDefined();
   });
 });

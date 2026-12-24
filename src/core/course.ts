@@ -1,8 +1,18 @@
 export const COURSE_STORAGE_KEY = 'learning_app.course.v1';
 export const INTRO_SEEN_STORAGE_KEY = 'learning_app.intro_seen.v1';
 export const NEWS_STORAGE_KEY = 'learning_app.news.v1';
+export const HINT_THOUGHTS_STORAGE_KEY = 'learning_app.hint_thoughts.v1';
 
 export type CourseStepKey = 'news' | 'curriculum' | 'explore';
+
+export interface HintThoughtEntry {
+  id: string;
+  dateKey: string;
+  moduleId: string;
+  chip: string | null;
+  note: string;
+  createdAt: string;
+}
 
 export interface DayCourseProgress {
   dateKey: string;
@@ -203,7 +213,7 @@ export function markCourseStepDone(
     exploreDone: step === 'explore' ? true : current.exploreDone
   };
   const nextResume =
-    data.resume && data.resume.step === step && data.resume.dateKey === key ? null : data.resume;
+    data.resume && (data.resume.step === step || data.resume.dateKey < key) ? null : data.resume;
   const nextData: CourseStorageData = {
     days: {
       ...data.days,
@@ -301,6 +311,32 @@ export function saveNewsEntry(
   const s = getStorage(storage);
   if (s) {
     s.setItem(NEWS_STORAGE_KEY, JSON.stringify(next));
+  }
+  return next;
+}
+
+export function loadHintThoughts(storage?: Storage | null): HintThoughtEntry[] {
+  const s = getStorage(storage);
+  if (!s) return [];
+  try {
+    const raw = s.getItem(HINT_THOUGHTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as HintThoughtEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveHintThought(
+  entry: HintThoughtEntry,
+  storage?: Storage | null
+): HintThoughtEntry[] {
+  const current = loadHintThoughts(storage);
+  const next = [entry, ...current].slice(0, 200);
+  const s = getStorage(storage);
+  if (s) {
+    s.setItem(HINT_THOUGHTS_STORAGE_KEY, JSON.stringify(next));
   }
   return next;
 }

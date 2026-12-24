@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useActivityGuide } from '../core/activityGuideContext';
+import { getLocalDateKey, saveHintThought } from '../core/course';
 import { soundFeedback } from '../core/sound';
 
 interface HintPanelProps {
@@ -18,6 +20,7 @@ const QUICK_THOUGHT_CHIPS = [
 ] as const;
 
 export function HintPanel({ hints, revealedLevel, onRevealNext, extraTip }: HintPanelProps) {
+  const { moduleId } = useActivityGuide();
   const [askingThought, setAskingThought] = useState(false);
   const [selectedChip, setSelectedChip] = useState<string | null>(null);
   const [customThought, setCustomThought] = useState('');
@@ -110,6 +113,14 @@ export function HintPanel({ hints, revealedLevel, onRevealNext, extraTip }: Hint
             disabled={!hasThought}
             onClick={() => {
               soundFeedback.playTap();
+              saveHintThought({
+                id: `ht_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                dateKey: getLocalDateKey(),
+                moduleId: moduleId ?? 'unknown',
+                chip: selectedChip,
+                note: customThought.trim(),
+                createdAt: new Date().toISOString()
+              });
               setAskingThought(false);
               onRevealNext();
             }}
