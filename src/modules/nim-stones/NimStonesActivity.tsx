@@ -515,7 +515,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                     )}
                   </div>
 
-                  {/* SVG 바둑돌 보드 */}
+                  {/* SVG 바둑돌 보드 (원목 보드판 + 3D 광택 바둑돌) */}
                   <div className="nim-svg-area">
                     <svg
                       viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -524,6 +524,49 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                       style={{ maxHeight: 340 }}
                       aria-label={`남은 바둑돌 ${remaining}개`}
                     >
+                      <defs>
+                        {/* 일반 바둑돌 (입체 흑돌 광택) */}
+                        <radialGradient id="stoneGrad" cx="32%" cy="28%" r="72%">
+                          <stop offset="0%" stopColor="#64748B" />
+                          <stop offset="35%" stopColor="#283548" />
+                          <stop offset="78%" stopColor="#141E2E" />
+                          <stop offset="100%" stopColor="#090E17" />
+                        </radialGradient>
+
+                        {/* 바로 가져갈 수 있는 바둑돌 (깊은 블루 슬레이트 광택) */}
+                        <radialGradient id="stoneClickableGrad" cx="32%" cy="28%" r="72%">
+                          <stop offset="0%" stopColor="#72B4DA" />
+                          <stop offset="38%" stopColor="#2A6F97" />
+                          <stop offset="80%" stopColor="#184763" />
+                          <stop offset="100%" stopColor="#0E2C3E" />
+                        </radialGradient>
+
+                        {/* 돌을 가져간 빈 자리 (원목 오목 홈) */}
+                        <radialGradient id="stoneDivotGrad" cx="55%" cy="55%" r="60%">
+                          <stop offset="0%" stopColor="#CBB58A" stopOpacity="0.65" />
+                          <stop offset="75%" stopColor="#DECAA3" stopOpacity="0.55" />
+                          <stop offset="100%" stopColor="#F5EAD2" stopOpacity="0.4" />
+                        </radialGradient>
+                      </defs>
+
+                      {/* 원목 보드판 가로 눈금선 */}
+                      {Array.from({ length: rowCount }, (_, r) => {
+                        const rowY =
+                          rowCount === 1 ? 100 : rowCount === 2 ? (r === 0 ? 84 : 184) : 70 + r * 98;
+                        return (
+                          <line
+                            key={`track-${r}`}
+                            x1={paddingX - 18}
+                            y1={rowY}
+                            x2={svgWidth - paddingX + 18}
+                            y2={rowY}
+                            stroke="rgba(120, 86, 40, 0.2)"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                          />
+                        );
+                      })}
+
                       {/* (maxTake + 1)개 묶음 시각적 하이라이트 */}
                       {groupBoxes.map((box) => (
                         <g key={box.key}>
@@ -536,7 +579,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                             fill={
                               box.isRemainder
                                 ? 'rgba(231, 111, 81, 0.14)'
-                                : 'rgba(42, 157, 143, 0.12)'
+                                : 'rgba(42, 157, 143, 0.13)'
                             }
                             stroke={box.isRemainder ? '#E76F51' : '#2A9D8F'}
                             strokeWidth="2.5"
@@ -573,7 +616,6 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                             transform={`translate(${pos.x}, ${pos.y})`}
                             style={{
                               cursor: isDirectlyClickable ? 'pointer' : 'default',
-                              opacity: isPresent ? 1 : 0.14,
                               transition: 'opacity 0.25s ease, transform 0.2s ease'
                             }}
                             onClick={() => {
@@ -584,34 +626,73 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                           >
                             {/* 48x48px 이상 터치 영역 확보용 투명 원 */}
                             <circle r={hitRadius} fill="transparent" />
-                            <circle
-                              r={stoneRadius}
-                              fill={isPresent ? 'url(#stoneGrad)' : '#CBD5E1'}
-                              stroke={isDirectlyClickable ? '#2A6F97' : '#334155'}
-                              strokeWidth={isDirectlyClickable ? 3 : 1.5}
-                            />
-                            {isPresent && (
-                              <text
-                                textAnchor="middle"
-                                dy="5"
-                                fontSize={stoneRadius > 20 ? '13' : '12'}
-                                fontWeight="800"
-                                fill="#F8FAFC"
-                              >
-                                {stoneIndex}
-                              </text>
+
+                            {isPresent ? (
+                              <>
+                                {/* 가져갈 수 있는 돌 강조 링 */}
+                                {isDirectlyClickable && (
+                                  <circle
+                                    r={stoneRadius + 4.5}
+                                    fill="none"
+                                    stroke="rgba(42, 111, 151, 0.42)"
+                                    strokeWidth="2.5"
+                                    strokeDasharray="4 3"
+                                  />
+                                )}
+                                {/* 바닥 입체 그림자 */}
+                                <ellipse
+                                  cx="3"
+                                  cy="5.5"
+                                  rx={stoneRadius}
+                                  ry={stoneRadius * 0.86}
+                                  fill="rgba(42, 28, 10, 0.32)"
+                                />
+                                {/* 3D 바둑돌 몸체 */}
+                                <circle
+                                  r={stoneRadius}
+                                  fill={isDirectlyClickable ? 'url(#stoneClickableGrad)' : 'url(#stoneGrad)'}
+                                  stroke={isDirectlyClickable ? '#A7D8F5' : '#334155'}
+                                  strokeWidth={isDirectlyClickable ? 2 : 1.2}
+                                />
+                                {/* 좌상단 유리질 반사광 */}
+                                <ellipse
+                                  cx={-stoneRadius * 0.32}
+                                  cy={-stoneRadius * 0.34}
+                                  rx={stoneRadius * 0.34}
+                                  ry={stoneRadius * 0.18}
+                                  transform={`rotate(-28 ${-stoneRadius * 0.32} ${-stoneRadius * 0.34})`}
+                                  fill="rgba(255, 255, 255, 0.34)"
+                                />
+                                {/* 하단 반사 림 */}
+                                <path
+                                  d={`M ${-stoneRadius * 0.52} ${stoneRadius * 0.62} Q 0 ${stoneRadius * 0.88} ${stoneRadius * 0.52} ${stoneRadius * 0.62}`}
+                                  fill="none"
+                                  stroke="rgba(255, 255, 255, 0.22)"
+                                  strokeWidth="1.6"
+                                  strokeLinecap="round"
+                                />
+                                <text
+                                  textAnchor="middle"
+                                  dy="5"
+                                  fontSize={stoneRadius > 20 ? '13.5' : '12'}
+                                  fontWeight="900"
+                                  fill="#F8FAFC"
+                                >
+                                  {stoneIndex}
+                                </text>
+                              </>
+                            ) : (
+                              /* 가져간 돌의 오목한 나무 홈 */
+                              <circle
+                                r={stoneRadius * 0.72}
+                                fill="url(#stoneDivotGrad)"
+                                stroke="rgba(138, 104, 54, 0.22)"
+                                strokeWidth="1.5"
+                              />
                             )}
                           </g>
                         );
                       })}
-
-                      <defs>
-                        <radialGradient id="stoneGrad" cx="35%" cy="30%" r="70%">
-                          <stop offset="0%" stopColor="#475569" />
-                          <stop offset="65%" stopColor="#1E293B" />
-                          <stop offset="100%" stopColor="#0F172A" />
-                        </radialGradient>
-                      </defs>
                     </svg>
                   </div>
 

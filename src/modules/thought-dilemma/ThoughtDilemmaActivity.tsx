@@ -208,10 +208,53 @@ export default function ThoughtDilemmaActivity({ store, childLabel, onExit }: Ac
                 <strong>상황 이야기:</strong> {config.situation}
               </div>
 
-              {/* SVG 생각 저울 */}
+              {/* SVG 생각 저울 (입체 황동·플럼 미니 저울) */}
               <div className="dilemma-svg-wrap">
                 <svg viewBox="0 0 760 130" width="100%" height="114" aria-label="생각 저울">
-                  <polygon points="380,76 356,120 404,120" fill="#6D597A" />
+                  <defs>
+                    <radialGradient id="td-floor-shadow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#1E293B" stopOpacity="0.22" />
+                      <stop offset="70%" stopColor="#1E293B" stopOpacity="0.06" />
+                      <stop offset="100%" stopColor="#1E293B" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id="td-fulcrum-l" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#947EA5" />
+                      <stop offset="100%" stopColor="#6D597A" />
+                    </linearGradient>
+                    <linearGradient id="td-fulcrum-r" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#584666" />
+                      <stop offset="100%" stopColor="#3E304A" />
+                    </linearGradient>
+                    <linearGradient id="td-beam-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#526074" />
+                      <stop offset="40%" stopColor="#293548" />
+                      <stop offset="100%" stopColor="#121A26" />
+                    </linearGradient>
+                    <linearGradient id="td-brass" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#9A6814" />
+                      <stop offset="35%" stopColor="#F6D57A" />
+                      <stop offset="70%" stopColor="#D99F2B" />
+                      <stop offset="100%" stopColor="#8A5A0C" />
+                    </linearGradient>
+                    <radialGradient id="td-pivot-grad" cx="35%" cy="30%" r="70%">
+                      <stop offset="0%" stopColor="#FFF0B8" />
+                      <stop offset="50%" stopColor="#F4B254" />
+                      <stop offset="100%" stopColor="#9E5D0E" />
+                    </radialGradient>
+                    <filter id="td-soft-shadow" x="-15%" y="-15%" width="130%" height="145%">
+                      <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#1E293B" floodOpacity="0.16" />
+                    </filter>
+                  </defs>
+
+                  {/* 바닥 그림자 & 입체 받침점 */}
+                  <ellipse cx="380" cy="122" rx="115" ry="6" fill="url(#td-floor-shadow)" />
+                  <g filter="url(#td-soft-shadow)">
+                    <rect x="326" y="112" width="108" height="10" rx="5" fill="#4E3D5C" />
+                    <polygon points="380,74 352,114 380,114" fill="url(#td-fulcrum-l)" />
+                    <polygon points="380,74 380,114 408,114" fill="url(#td-fulcrum-r)" />
+                  </g>
+
+                  {/* 회전하는 입체 저울대 + A/B 근거 접시 */}
                   <g
                     style={{
                       transform: `rotate(${balance.tiltDeg}deg)`,
@@ -219,16 +262,30 @@ export default function ThoughtDilemmaActivity({ store, childLabel, onExit }: Ac
                       transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
                     }}
                   >
-                    <rect x="110" y="68" width="540" height="12" rx="6" fill="#334155" />
-                    <circle cx="380" cy="74" r="9" fill="#E9C46A" />
-                    <rect x="115" y="36" width="170" height="28" rx="10" fill="#EAF3F8" stroke="#2A6F97" strokeWidth="2.5" />
-                    <text x="200" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1D5373">
-                      A쪽 근거 ({balance.countA}장)
-                    </text>
-                    <rect x="475" y="36" width="170" height="28" rx="10" fill="#E7F6F3" stroke="#2A9D8F" strokeWidth="2.5" />
-                    <text x="560" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill="#207D72">
-                      B쪽 근거 ({balance.countB}장)
-                    </text>
+                    <g filter="url(#td-soft-shadow)">
+                      <rect x="108" y="68" width="544" height="13" rx="6.5" fill="url(#td-beam-grad)" />
+                      <path d="M118 70.5 H642" stroke="rgba(255,255,255,0.3)" strokeWidth="1.6" strokeLinecap="round" />
+                      <rect x="102" y="66" width="12" height="17" rx="4" fill="url(#td-brass)" />
+                      <rect x="646" y="66" width="12" height="17" rx="4" fill="url(#td-brass)" />
+
+                      {/* A쪽 근거 트레이 */}
+                      <rect x="115" y="34" width="174" height="31" rx="11" fill="#EAF3F8" stroke="#2A6F97" strokeWidth="2.5" />
+                      <path d="M126 37 H278" stroke="rgba(255,255,255,0.85)" strokeWidth="2" strokeLinecap="round" />
+                      <text x="202" y="54" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#1D5373">
+                        A쪽 근거 ({balance.countA}장)
+                      </text>
+
+                      {/* B쪽 근거 트레이 */}
+                      <rect x="471" y="34" width="174" height="31" rx="11" fill="#E7F6F3" stroke="#2A9D8F" strokeWidth="2.5" />
+                      <path d="M482 37 H634" stroke="rgba(255,255,255,0.85)" strokeWidth="2" strokeLinecap="round" />
+                      <text x="558" y="54" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#207D72">
+                        B쪽 근거 ({balance.countB}장)
+                      </text>
+                    </g>
+
+                    {/* 중앙 황동 피벗 */}
+                    <circle cx="380" cy="74" r="11" fill="url(#td-pivot-grad)" stroke="#FAF8F3" strokeWidth="2.5" />
+                    <circle cx="380" cy="74" r="4" fill="#FFF4C8" stroke="#8C4E08" strokeWidth="1.2" />
                   </g>
                 </svg>
               </div>
