@@ -19,7 +19,7 @@ const DEFAULT_ITEMS: ActivityItem<CipherConfig>[] = [
     id: 'prime-cipher-60',
     module_id: 'prime-cipher',
     title: '암호 60',
-    difficulty: 'easy',
+    difficulty: 'beginner',
     description: '60을 소수 블록으로 쪼개 보세요.',
     hints: ['짝수니까 2로 나눠 보세요.', '30도 짝수예요. 또 2로 나눠 보세요.', '60 = 2 × 2 × 3 × 5'],
     config: { value: 60, level: 2 }
@@ -135,7 +135,7 @@ export default function PrimeCipherActivity({ store, childLabel, onExit }: Activ
       id: `prime-cipher-gen-${Date.now()}`,
       module_id: 'prime-cipher',
       title: `암호 ${value}`,
-      difficulty: level <= 2 ? 'easy' : 'normal',
+      difficulty: level <= 2 ? 'beginner' : 'standard',
       description: `${value}을(를) 소수 블록으로 쪼개 보세요.`,
       hints: [
         '짝수면 2, 자릿수 합이 3의 배수면 3으로 나눠 보세요.',
@@ -156,7 +156,7 @@ export default function PrimeCipherActivity({ store, childLabel, onExit }: Activ
       id: `prime-cipher-custom-${Date.now()}`,
       module_id: 'prime-cipher',
       title: `내 암호 ${creatorValue}`,
-      difficulty: 'normal',
+      difficulty: 'custom',
       description: `친구에게 낼 암호 ${creatorValue}`,
       hints: [
         '짝수면 2, 자릿수 합이 3의 배수면 3으로 나눠 보세요.',
