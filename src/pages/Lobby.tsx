@@ -107,6 +107,15 @@ function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
             <circle cx="23.5" cy="12.5" r="4" fill="currentColor" />
           </svg>
         );
+      case 'market-limits':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="6" y="13" width="11" height="22" rx="3" fill="#2A9D8F" opacity="0.28" stroke="#2A9D8F" strokeWidth="2.4" />
+            <rect x="18.5" y="13" width="11" height="22" rx="3" fill="#E9A825" opacity="0.28" stroke="#D97706" strokeWidth="2.4" />
+            <rect x="31" y="13" width="11" height="22" rx="3" fill="#E76F51" opacity="0.28" stroke="#E76F51" strokeWidth="2.4" />
+            <circle cx="24" cy="24" r="5" fill="currentColor" />
+          </svg>
+        );
     }
   };
 

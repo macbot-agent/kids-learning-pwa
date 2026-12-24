@@ -8,7 +8,7 @@
 
 ---
 
-## 1. 구현된 활동 모듈 (v0.7 총 6종)
+## 1. 구현된 활동 모듈 (v0.8 총 7종)
 
 1. **양팔저울 추리 (`balance-scale`, math / puzzle)**
    - 동전을 좌·우 접시에 드래그(또는 탭 배치) 후 `저울 측정하기` → 무게 차이에 따른 SVG 기울기 애니메이션
@@ -22,11 +22,17 @@
 4. **지레 · 모빌 균형 (`lever-balance`, science / simulation)**
    - 눈금(-5~+5)에 추를 올려 `무게 × 거리` 회전력 균형을 실험하는 과학 시뮬레이션
    - 힌트 연동 `무게 × 거리` 보조 라벨, 해 존재 검증 출제 모드 + 난이도별 **새 문제 자동 생성**
-5. **생각 저울 딜레마 (`thought-dilemma`, philosophy / dilemma)**
-   - 초등 4~5학년 일상·윤리 딜레마 6종에서 양쪽 근거 카드를 생각 저울에 올려 비교하고 내 생각을 기록(`outcome_type: 'reflected' | 'explored'`)
-6. **기사의 여행 (`knights-tour`, math / puzzle)**
+5. **기사의 여행 (`knights-tour`, math / puzzle)**
    - 체스 기사를 L자로 움직여 모든 칸을 한 번씩 방문하는 경로 탐색 퍼즐 (`5×5 입문` ~ `10×10`)
    - 홀수 보드 색상 패리티 경고, 3단계 힌트(전략 안내 → Warnsdorff 이동 수 → 비동기 백트래킹 완주 검증 `✓/✕/?/★`) 및 `LocalActivityStore` 연동
+6. **생각 저울 딜레마 (`thought-dilemma`, philosophy / dilemma)**
+   - 일상 딜레마 6종 + 마이클 샌델 3부작(《정의란 무엇인가》·《공정하다는 착각》·《돈으로 살 수 없는 것들》) 9종
+   - 책별 테마 필터, 근거 카드 생각 저울, **2단계 「조건이 바뀌면?」(Twist)** 및 중립 거울 피드백(`outcome_type: 'reflected' | 'explored'`)
+7. **돈으로 살 수 있을까? (`market-limits`, philosophy / dilemma)**
+   - 《돈으로 살 수 없는 것들》 기반 3개 팩 12종 상황 카드를 3개 가치 구역(`사도 괜찮아` / `조건부 괜찮아` / `사면 망가져`)으로 분류
+   - 카드 배치 시 구역별 **반대 관점 질문 카드** 즉시 표시 및 가치 기준 기록
+
+> 전체 아키텍처와 의사결정 문맥은 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) 및 [`docs/adr/`](./docs/adr/)에 정리되어 있습니다.
 
 ---
 

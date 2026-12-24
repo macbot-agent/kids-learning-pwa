@@ -67,5 +67,16 @@ export const ACTIVITY_MODULES: ActivityModule[] = [
     accentColor: '#1E6B43',
     badgeText: '경로 탐색 · 5×5~10×10',
     component: lazy(() => import('./knights-tour/KnightsTourActivity'))
+  },
+  {
+    id: 'market-limits',
+    title: '돈으로 살 수 있을까?',
+    subtitle: '일상·학교 사례를 세 구역으로 분류하며 돈과 가치의 경계를 탐구해요.',
+    subject: 'philosophy',
+    interactionType: 'dilemma',
+    icon: 'market-limits',
+    accentColor: '#C05621',
+    badgeText: '샌델 철학 · 가치 분류',
+    component: lazy(() => import('./market-limits/MarketLimitsActivity'))
   }
 ];

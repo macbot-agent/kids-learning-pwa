@@ -50,7 +50,8 @@ export type ModuleIconKey =
   | 'water-jug'
   | 'lever-balance'
   | 'thought-dilemma'
-  | 'knights-tour';
+  | 'knights-tour'
+  | 'market-limits';
 
 export interface ActivityModule {
   id: string;
