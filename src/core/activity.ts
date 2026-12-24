@@ -44,12 +44,21 @@ export interface ActivityProps {
   onExit: () => void;
 }
 
+export type ModuleIconKey =
+  | 'balance-scale'
+  | 'nim-stones'
+  | 'water-jug'
+  | 'lever-balance'
+  | 'thought-dilemma'
+  | 'knights-tour';
+
 export interface ActivityModule {
   id: string;
   title: string;
   subtitle: string;
   subject: Subject;
   interactionType: InteractionType;
+  icon: ModuleIconKey;
   accentColor: string;
   badgeText: string;
   component: LazyExoticComponent<ComponentType<ActivityProps>>;

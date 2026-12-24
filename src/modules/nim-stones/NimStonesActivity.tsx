@@ -13,9 +13,11 @@ import defaultItemsRaw from '../../data/nim-stones.json';
 import {
   applyNimMove,
   chooseComputerMove,
+  generateNimProblem,
   getGroupSize,
   getStoneVisualGroups,
   type NimConfig,
+  type NimTier,
   type TurnActor
 } from './logic';
 
@@ -30,6 +32,7 @@ interface TurnLog {
 
 export default function NimStonesActivity({ store, childLabel, onExit }: ActivityProps) {
   const [customItems, setCustomItems] = useState<ActivityItem<NimConfig>[]>([]);
+  const [generatedItem, setGeneratedItem] = useState<ActivityItem<NimConfig> | null>(null);
   const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[1]?.id ?? DEFAULT_ITEMS[0].id);
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
 
@@ -60,10 +63,14 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
 
   const allItems = useMemo(() => [...DEFAULT_ITEMS, ...customItems], [customItems]);
 
-  const activeItem = useMemo(
-    () => allItems.find((item) => item.id === activeItemId) ?? DEFAULT_ITEMS[0],
-    [allItems, activeItemId]
-  );
+  const activeItem = useMemo(() => {
+    if (generatedItem && activeItemId === generatedItem.id) {
+      return generatedItem;
+    }
+    return allItems.find((item) => item.id === activeItemId) ?? DEFAULT_ITEMS[0];
+  }, [allItems, activeItemId, generatedItem]);
+
+  const isGeneratedActive = generatedItem !== null && activeItem.id === generatedItem.id;
 
   const config = activeItem.config;
   const groupSize = getGroupSize(config.maxTake);
@@ -142,7 +149,8 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
           max_take: config.maxTake,
           mode: config.mode,
           winner: outcomeWinner,
-          winner_label: actorName(outcomeWinner)
+          winner_label: actorName(outcomeWinner),
+          generated: isGeneratedActive
         },
         finished_at: new Date().toISOString()
       });
@@ -158,7 +166,8 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
       getDurationSec,
       revealedHint,
       config,
-      actorName
+      actorName,
+      isGeneratedActive
     ]
   );
 
@@ -400,6 +409,7 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                 onClick={() => {
                   soundFeedback.playTap();
                   setIsCreatorOpen(false);
+                  setGeneratedItem(null);
                   setActiveItemId(item.id);
                 }}
               >
@@ -712,6 +722,31 @@ export default function NimStonesActivity({ store, childLabel, onExit }: Activit
                 ? `${groupSize}개 묶음 하이라이트 켜짐`
                 : `${groupSize}개 묶음 눈으로 보기`}
             </button>
+            <div className="gen-row">
+              <span className="gen-label">새 판 뽑기</span>
+              <div className="gen-btns">
+                {(['beginner', 'standard', 'challenge'] as const).map((tier: NimTier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    className="btn-outline touch-target gen-btn"
+                    onClick={() => {
+                      soundFeedback.playTap();
+                      const gen = generateNimProblem(tier, config.initialStones);
+                      const nextItem: ActivityItem<NimConfig> = {
+                        ...gen,
+                        module_id: 'nim-stones'
+                      };
+                      setIsCreatorOpen(false);
+                      setGeneratedItem(nextItem);
+                      setActiveItemId(nextItem.id);
+                    }}
+                  >
+                    {tier === 'beginner' ? '입문' : tier === 'standard' ? '기본' : '도전'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
 
           <section className="side-card">

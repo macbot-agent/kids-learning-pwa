@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyNimMove,
   chooseComputerMove,
+  generateNimProblem,
   getOptimalNimMove,
   getStoneVisualGroups,
   isValidNimMove,
@@ -85,6 +86,20 @@ describe('nim-stones logic (Normal play, single pile)', () => {
       expect(groups[0]).toEqual({ index: 1, groupIndex: 0, isRemainder: false });
       expect(groups[11]).toEqual({ index: 12, groupIndex: 2, isRemainder: false });
       expect(groups[12]).toEqual({ index: 13, groupIndex: 3, isRemainder: true });
+    });
+  });
+
+  describe('generateNimProblem', () => {
+    it('입문/기본/도전 난이도별로 항상 선공 필승 가능한 유효한 판을 생성한다', () => {
+      for (const tier of ['beginner', 'standard', 'challenge'] as const) {
+        const problem = generateNimProblem(tier, 15, () => 0.42);
+        const { initialStones, maxTake } = problem.config;
+        expect(initialStones).toBeGreaterThanOrEqual(11);
+        expect(maxTake).toBeGreaterThanOrEqual(3);
+        expect(initialStones % (maxTake + 1)).not.toBe(0);
+        expect(isWinningPosition(initialStones, maxTake)).toBe(true);
+        expect(problem.hints).toHaveLength(3);
+      }
     });
   });
 });

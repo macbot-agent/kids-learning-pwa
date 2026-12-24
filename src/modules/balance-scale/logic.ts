@@ -176,3 +176,59 @@ export function describeOutcome(outcome: ScaleOutcome): string {
       return '양쪽이 수평이에요';
   }
 }
+
+export type BalanceTier = 'beginner' | 'standard' | 'challenge';
+
+export function generateBalanceProblem(
+  tier: BalanceTier,
+  prevFakeIndex?: number,
+  rng: () => number = Math.random
+): {
+  id: string;
+  title: string;
+  difficulty: BalanceTier;
+  description: string;
+  hints: [string, string, string];
+  config: BalanceScaleConfig;
+} {
+  const coinChoices =
+    tier === 'beginner' ? [6, 7, 8] : tier === 'standard' ? [8, 9] : [8, 9, 10, 12];
+  const coinCount = coinChoices[Math.floor(rng() * coinChoices.length)];
+
+  let fakeIndex = Math.floor(rng() * coinCount) + 1;
+  if (prevFakeIndex !== undefined && coinCount > 1 && fakeIndex === prevFakeIndex) {
+    fakeIndex = (fakeIndex % coinCount) + 1;
+  }
+
+  let weightMode: WeightMode;
+  let actualDirection: ActualDirection | undefined;
+  if (tier === 'challenge') {
+    weightMode = 'unknown';
+    actualDirection = rng() < 0.5 ? 'lighter' : 'heavier';
+  } else {
+    weightMode = rng() < 0.5 ? 'lighter' : 'heavier';
+  }
+
+  const minW = getMinWeighings(coinCount, weightMode);
+  const modeDesc =
+    weightMode === 'lighter'
+      ? '진짜보다 가벼운'
+      : weightMode === 'heavier'
+      ? '진짜보다 무거운'
+      : '가벼운지 무거운지 모르는';
+  const tierLabel = tier === 'beginner' ? '입문' : tier === 'standard' ? '기본' : '도전';
+
+  return {
+    id: `bs-gen-${tier}-${coinCount}-${Date.now()}`,
+    title: `새 문제 · ${tierLabel} (${coinCount}개)`,
+    difficulty: tier,
+    description: `자동 생성된 문제예요! 동전 ${coinCount}개 중 ${modeDesc} 가짜 동전 1개를 최소 ${minW}번 안에 찾아보세요.`,
+    hints: buildCustomBalanceHints(coinCount, weightMode),
+    config: {
+      coinCount,
+      fakeIndex,
+      weightMode,
+      actualDirection
+    }
+  };
+}

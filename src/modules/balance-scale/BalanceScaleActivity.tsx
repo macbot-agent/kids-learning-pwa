@@ -15,12 +15,14 @@ import {
   canSubmitBalanceGuess,
   checkBalanceGuess,
   describeOutcome,
+  generateBalanceProblem,
   getMinWeighings,
   MAX_WRONG_BALANCE_GUESSES,
   validateWeighingSelection,
   weighCoins,
   type ActualDirection,
   type BalanceScaleConfig,
+  type BalanceTier,
   type ScaleOutcome,
   type WeighingRecord,
   type WeightMode
@@ -41,6 +43,7 @@ interface DragState {
 
 export default function BalanceScaleActivity({ store, childLabel, onExit }: ActivityProps) {
   const [customItems, setCustomItems] = useState<ActivityItem<BalanceScaleConfig>[]>([]);
+  const [generatedItem, setGeneratedItem] = useState<ActivityItem<BalanceScaleConfig> | null>(null);
   const [activeItemId, setActiveItemId] = useState<string>(DEFAULT_ITEMS[1]?.id ?? DEFAULT_ITEMS[0].id);
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
 
@@ -88,10 +91,14 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
   const allItems = useMemo(() => [...DEFAULT_ITEMS, ...customItems], [customItems]);
 
-  const activeItem = useMemo(
-    () => allItems.find((item) => item.id === activeItemId) ?? DEFAULT_ITEMS[0],
-    [allItems, activeItemId]
-  );
+  const activeItem = useMemo(() => {
+    if (generatedItem && activeItemId === generatedItem.id) {
+      return generatedItem;
+    }
+    return allItems.find((item) => item.id === activeItemId) ?? DEFAULT_ITEMS[0];
+  }, [allItems, activeItemId, generatedItem]);
+
+  const isGeneratedActive = generatedItem !== null && activeItem.id === generatedItem.id;
 
   const config = activeItem.config;
   const minWeighings = getMinWeighings(config.coinCount, config.weightMode);
@@ -118,7 +125,21 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
   const handleSelectItem = (itemId: string) => {
     soundFeedback.playTap();
     setIsCreatorOpen(false);
+    setGeneratedItem(null);
     setActiveItemId(itemId);
+    resetBoard();
+  };
+
+  const handleGenerateProblem = (tier: BalanceTier) => {
+    soundFeedback.playTap();
+    const gen = generateBalanceProblem(tier, config.fakeIndex);
+    const nextItem: ActivityItem<BalanceScaleConfig> = {
+      ...gen,
+      module_id: 'balance-scale'
+    };
+    setIsCreatorOpen(false);
+    setGeneratedItem(nextItem);
+    setActiveItemId(nextItem.id);
     resetBoard();
   };
 
@@ -317,7 +338,8 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
           coin_count: config.coinCount,
           weight_mode: config.weightMode,
           weighing_count: history.length,
-          min_weighings: minWeighings
+          min_weighings: minWeighings,
+          generated: isGeneratedActive
         },
         finished_at: new Date().toISOString()
       });
@@ -792,13 +814,28 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
           )}
         </main>
 
-        {/* 우측 33%: 문제 안내, 측정 기록, 3단계 힌트 */}
+        {/* 우측 33%: 문제 안내, 자동 새 문제 뽑기, 측정 기록, 3단계 힌트 */}
         <aside className="side-pane">
           <section className="side-card">
             <h3>문제 안내</h3>
             <p className="side-desc">{activeItem.description}</p>
             <div className="pill pill-blue" style={{ alignSelf: 'flex-start' }}>
               {statusMessage}
+            </div>
+            <div className="gen-row">
+              <span className="gen-label">새 문제 뽑기</span>
+              <div className="gen-btns">
+                {(['beginner', 'standard', 'challenge'] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    className="btn-outline touch-target gen-btn"
+                    onClick={() => handleGenerateProblem(tier)}
+                  >
+                    {tier === 'beginner' ? '입문' : tier === 'standard' ? '기본' : '도전'}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 

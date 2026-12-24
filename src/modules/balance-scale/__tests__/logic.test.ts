@@ -3,6 +3,7 @@ import {
   buildCustomBalanceHints,
   canSubmitBalanceGuess,
   checkBalanceGuess,
+  generateBalanceProblem,
   getMinWeighings,
   MAX_WRONG_BALANCE_GUESSES,
   validateWeighingSelection,
@@ -129,6 +130,17 @@ describe('balance-scale logic', () => {
       for (const hint of [...hintsLighter, ...hintsUnknown]) {
         expect(hint).not.toMatch(/\(\d+번\)/);
       }
+    });
+
+    it('난이도별 자동 문제 생성기가 직전 가짜 동전 중복을 피하고 유효한 문제를 생성한다', () => {
+      const p1 = generateBalanceProblem('beginner', 1, () => 0);
+      expect(p1.config.fakeIndex).not.toBe(1);
+      expect(p1.config.fakeIndex).toBeGreaterThanOrEqual(1);
+      expect(p1.config.fakeIndex).toBeLessThanOrEqual(p1.config.coinCount);
+
+      const pChallenge = generateBalanceProblem('challenge', undefined, () => 0.5);
+      expect(pChallenge.config.weightMode).toBe('unknown');
+      expect(['lighter', 'heavier']).toContain(pChallenge.config.actualDirection);
     });
   });
 });

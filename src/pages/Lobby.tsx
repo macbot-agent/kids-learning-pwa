@@ -3,6 +3,7 @@ import {
   SUBJECT_LABELS,
   type ActivityModule,
   type ActivityStore,
+  type ModuleIconKey,
   type Subject
 } from '../core/activity';
 import { soundFeedback } from '../core/sound';
@@ -16,39 +17,102 @@ interface LobbyProps {
   onSelectModule: (moduleId: string) => void;
 }
 
-function ModuleIcon({ moduleId, color }: { moduleId: string; color: string }) {
-  if (moduleId === 'balance-scale') {
-    return (
-      <div className="module-card-icon" style={{ background: `${color}1A`, color }}>
-        <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
-          <rect x="22" y="14" width="4" height="22" rx="2" fill="currentColor" />
-          <rect x="14" y="34" width="20" height="4" rx="2" fill="currentColor" />
-          <rect x="7" y="14" width="34" height="3.5" rx="1.75" fill="currentColor" transform="rotate(-7 24 16)" />
-          <path d="M8 25 Q13 30 18 25 Z" fill="#E9C46A" />
-          <path d="M30 21 Q35 26 40 21 Z" fill="#2A9D8F" />
-        </svg>
-      </div>
-    );
-  }
+function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
+  const renderSvg = () => {
+    switch (icon) {
+      case 'balance-scale':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="22" y="14" width="4" height="22" rx="2" fill="currentColor" />
+            <rect x="14" y="34" width="20" height="4" rx="2" fill="currentColor" />
+            <rect
+              x="7"
+              y="14"
+              width="34"
+              height="3.5"
+              rx="1.75"
+              fill="currentColor"
+              transform="rotate(-7 24 16)"
+            />
+            <path d="M8 25 Q13 30 18 25 Z" fill="#E9C46A" />
+            <path d="M30 21 Q35 26 40 21 Z" fill="#2A9D8F" />
+          </svg>
+        );
+      case 'nim-stones':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <circle cx="13" cy="24" r="6" fill="#1E293B" />
+            <circle cx="24" cy="24" r="6" fill="#1E293B" />
+            <circle cx="35" cy="24" r="6" fill="#2A9D8F" />
+            <rect
+              x="5"
+              y="15"
+              width="38"
+              height="18"
+              rx="9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeDasharray="4 3"
+            />
+          </svg>
+        );
+      case 'water-jug':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="9" y="14" width="13" height="24" rx="4" fill="none" stroke="currentColor" strokeWidth="3" />
+            <rect x="11" y="24" width="9" height="12" rx="2" fill="#4EA8DE" />
+            <rect x="26" y="10" width="14" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="3" />
+            <rect x="28" y="18" width="10" height="18" rx="2" fill="#2A9D8F" />
+          </svg>
+        );
+      case 'lever-balance':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <polygon points="24,24 17,37 31,37" fill="currentColor" />
+            <rect x="6" y="20" width="36" height="4" rx="2" fill="#1E293B" />
+            <rect x="10" y="11" width="8" height="9" rx="2" fill="#E76F51" />
+            <rect x="31" y="13" width="7" height="7" rx="2" fill="#E9C46A" />
+          </svg>
+        );
+      case 'thought-dilemma':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="7" y="12" width="15" height="14" rx="4" fill="#E9C46A" />
+            <rect x="26" y="18" width="15" height="14" rx="4" fill="#2A9D8F" />
+            <path d="M14 34 Q24 28 34 34" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="24" cy="34" r="3" fill="currentColor" />
+          </svg>
+        );
+      case 'knights-tour':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="7" y="7" width="11" height="11" rx="2" fill="#E2E8F0" />
+            <rect x="18" y="7" width="11" height="11" rx="2" fill="currentColor" opacity="0.25" />
+            <rect x="29" y="7" width="11" height="11" rx="2" fill="#E2E8F0" />
+            <rect x="7" y="18" width="11" height="11" rx="2" fill="currentColor" opacity="0.25" />
+            <rect x="18" y="18" width="11" height="11" rx="2" fill="#E2E8F0" />
+            <rect x="29" y="18" width="11" height="11" rx="2" fill="currentColor" opacity="0.25" />
+            <rect x="7" y="29" width="11" height="11" rx="2" fill="#E2E8F0" />
+            <rect x="18" y="29" width="11" height="11" rx="2" fill="currentColor" opacity="0.25" />
+            <rect x="29" y="29" width="11" height="11" rx="2" fill="#E2E8F0" />
+            <path
+              d="M12.5 34.5 L12.5 12.5 L23.5 12.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="23.5" cy="12.5" r="4" fill="currentColor" />
+          </svg>
+        );
+    }
+  };
 
   return (
     <div className="module-card-icon" style={{ background: `${color}1A`, color }}>
-      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
-        <circle cx="13" cy="24" r="6" fill="#1E293B" />
-        <circle cx="24" cy="24" r="6" fill="#1E293B" />
-        <circle cx="35" cy="24" r="6" fill="#2A9D8F" />
-        <rect
-          x="5"
-          y="15"
-          width="38"
-          height="18"
-          rx="9"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeDasharray="4 3"
-        />
-      </svg>
+      {renderSvg()}
     </div>
   );
 }
@@ -94,7 +158,7 @@ export function Lobby({ modules, childLabel, store, onSelectModule }: LobbyProps
                 >
                   <div>
                     <div className="module-card-top">
-                      <ModuleIcon moduleId={mod.id} color={mod.accentColor} />
+                      <ModuleIcon icon={mod.icon} color={mod.accentColor} />
                       <span className="module-card-pill">{mod.badgeText}</span>
                     </div>
                     <h3>{mod.title}</h3>

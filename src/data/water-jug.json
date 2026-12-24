@@ -1,0 +1,80 @@
+[
+  {
+    "id": "wj-beginner-1",
+    "module_id": "water-jug",
+    "title": "입문 1 · 3L와 5L로 2L 만들기",
+    "difficulty": "beginner",
+    "description": "눈금 없는 3L, 5L 물통으로 정확히 2L를 만들어 보세요!",
+    "hints": [
+      "5L와 3L의 차이가 얼마인지 먼저 생각해 보세요.",
+      "5L 물통을 가득 채운 뒤 3L 물통에 부어 보세요.",
+      "① 5L 가득 채우기 → ② 5L에서 3L로 붓기. 그러면 5L 물통에 정확히 2L가 남아요!"
+    ],
+    "config": { "capA": 3, "capB": 5, "target": 2 }
+  },
+  {
+    "id": "wj-beginner-2",
+    "module_id": "water-jug",
+    "title": "입문 2 · 3L와 5L로 1L 만들기",
+    "difficulty": "beginner",
+    "description": "3L 물통을 두 번 사용하면 5L 물통을 넘치는 만큼 1L가 남아요!",
+    "hints": [
+      "3L 물통을 두 번 채우면 총 6L가 돼요. 5L와 6L의 차이는 1L예요.",
+      "3L를 채워 5L에 붓고, 다시 3L를 채워 5L가 가득 찰 때까지 부어 보세요.",
+      "① 3L 채우기 → ② 3L→5L 붓기 → ③ 3L 다시 채우기 → ④ 3L→5L 붓기(2L만 들어감) → 3L 물통에 1L가 남습니다."
+    ],
+    "config": { "capA": 3, "capB": 5, "target": 1 }
+  },
+  {
+    "id": "wj-standard-1",
+    "module_id": "water-jug",
+    "title": "기본 1 · 3L와 5L로 4L 만들기",
+    "difficulty": "standard",
+    "description": "가장 유명한 물통 퍼즐이에요! 3L, 5L 물통으로 정확히 4L를 만들어 보세요.",
+    "hints": [
+      "먼저 2L나 1L를 만들어 둔 뒤, 다른 물통에서 채우거나 빼는 방법을 떠올려 보세요.",
+      "5L를 채워 3L로 부어 2L를 만든 뒤, 3L를 비우고 그 2L를 3L 물통에 옮겨 담아 보세요.",
+      "① 5L 채우기 → ② 5→3 붓기(5L에 2L 남음) → ③ 3L 비우기 → ④ 5→3 붓기(3L에 2L) → ⑤ 5L 채우기 → ⑥ 5→3 붓기(1L만 들어감) → 5L 물통에 4L 완성!"
+    ],
+    "config": { "capA": 3, "capB": 5, "target": 4 }
+  },
+  {
+    "id": "wj-standard-2",
+    "module_id": "water-jug",
+    "title": "기본 2 · 4L와 7L로 6L 만들기",
+    "difficulty": "standard",
+    "description": "4L와 7L 물통으로 6L를 만들어 보세요. 최소 6번 만에 가능해요!",
+    "hints": [
+      "7L에서 4L를 빼면 3L가 남아요. 이 3L를 4L 물통에 옮겨 두면 빈 공간이 1L만 남아요!",
+      "4L 물통에 3L가 들어 있을 때, 가득 채운 7L를 부으면 7L 물통에 몇 L가 남을까요?",
+      "① 7L 채우기 → ② 7→4 붓기(3L 남음) → ③ 4L 비우기 → ④ 7→4 붓기(4L에 3L) → ⑤ 7L 채우기 → ⑥ 7→4 붓기(1L 이동) → 7L 물통에 6L 완성!"
+    ],
+    "config": { "capA": 4, "capB": 7, "target": 6 }
+  },
+  {
+    "id": "wj-challenge-1",
+    "module_id": "water-jug",
+    "title": "도전 1 · 5L와 8L로 4L 만들기",
+    "difficulty": "challenge",
+    "description": "5L와 8L 물통으로 4L를 만들어 보세요! 3L를 만든 뒤 한 번 더 응용해요.",
+    "hints": [
+      "5L를 채워 8L에 부은 뒤, 다시 5L를 채워 8L를 채우면 5L 물통에 2L가 남아요.",
+      "2L를 8L 물통으로 옮기고, 다시 5L에서 8L로 부으면 7L가 되고... 반대로 8L부터 시작하면 더 빠르게 3L→6L→4L로 갈 수 있어요!",
+      "8L 채우기 → 8→5(3L) → 5 비우기 → 8→5(5L에 3L) → 8 채우기 → 8→5(2L 이동, 8L에 6L) → 5 비우기 → 8→5(5L 이동) → 8L에 1L... 또는 5L부터 시작해 5→8(5), 5→8(2), 8 비우고 2 옮기고 5 채워 8로(7), 5 채워 8로 1L 채우면 5L에 4L 완성!"
+    ],
+    "config": { "capA": 5, "capB": 8, "target": 4 }
+  },
+  {
+    "id": "wj-challenge-2",
+    "module_id": "water-jug",
+    "title": "도전 2 · 4L와 9L로 6L 만들기",
+    "difficulty": "challenge",
+    "description": "4L와 9L 물통으로 정확히 6L를 만들어 보세요!",
+    "hints": [
+      "9L에서 4L를 두 번 빼면 1L가 남아요. 그 1L를 4L 물통에 옮겨 두세요.",
+      "4L 물통에 1L가 들어 있으면 빈 공간이 3L예요. 가득 찬 9L에서 3L를 부으면 몇 L가 남을까요?",
+      "① 9L 채우기 → ② 9→4(5L) → ③ 4 비우기 → ④ 9→4(1L) → ⑤ 4 비우기 → ⑥ 9→4(4L에 1L) → ⑦ 9L 채우기 → ⑧ 9→4(3L 이동) → 9L 물통에 6L 완성!"
+    ],
+    "config": { "capA": 4, "capB": 9, "target": 6 }
+  }
+]

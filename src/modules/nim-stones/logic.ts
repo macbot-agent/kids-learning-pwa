@@ -139,3 +139,64 @@ export function getStoneVisualGroups(
   }
   return list;
 }
+
+export type NimTier = 'beginner' | 'standard' | 'challenge';
+
+/**
+ * 플레이어 선공 기준 공정한 필승 위치(initialStones % (maxTake + 1) !== 0)만 생성한다.
+ */
+export function generateNimProblem(
+  tier: NimTier,
+  prevStones?: number,
+  rng: () => number = Math.random
+): {
+  id: string;
+  title: string;
+  difficulty: NimTier;
+  description: string;
+  hints: [string, string, string];
+  config: NimConfig;
+} {
+  const maxTakeChoices = tier === 'challenge' ? [3, 4, 5] : [3];
+  const maxTake = maxTakeChoices[Math.floor(rng() * maxTakeChoices.length)];
+  const groupSize = getGroupSize(maxTake);
+
+  const [minStones, maxStones] =
+    tier === 'beginner' ? [11, 17] : tier === 'standard' ? [14, 21] : [18, 27];
+
+  const validStones: number[] = [];
+  for (let n = minStones; n <= maxStones; n += 1) {
+    if (n % groupSize !== 0) {
+      validStones.push(n);
+    }
+  }
+
+  const filtered =
+    prevStones !== undefined && validStones.length > 1
+      ? validStones.filter((n) => n !== prevStones)
+      : validStones;
+
+  const initialStones = filtered[Math.floor(rng() * filtered.length)];
+  const firstOptimal = initialStones % groupSize;
+  const targetMultiple = initialStones - firstOptimal;
+  const mode: 'ai-beginner' | 'ai-challenge' = tier === 'beginner' ? 'ai-beginner' : 'ai-challenge';
+  const tierLabel = tier === 'beginner' ? '입문' : tier === 'standard' ? '기본' : '도전';
+
+  return {
+    id: `nim-gen-${tier}-${initialStones}-${maxTake}-${Date.now()}`,
+    title: `새 판 · ${tierLabel} (돌 ${initialStones}개)`,
+    difficulty: tier,
+    description: `자동 생성된 대결이에요! 바둑돌 ${initialStones}개에서 한 턴에 1~${maxTake}개씩 가져가 마지막 돌을 차지해 보세요.`,
+    hints: [
+      `한 턴에 1~${maxTake}개 가져갈 수 있으니 ${groupSize}개씩 묶어서 생각해 보세요.`,
+      `${initialStones}개에서 ${groupSize}의 배수인 ${targetMultiple}개를 남기면 주도권을 잡을 수 있어요.`,
+      `첫 턴에 ${firstOptimal}개를 가져가 ${targetMultiple}개를 남긴 뒤, 매 턴 상대가 가져간 수와 합쳐 ${groupSize}개가 되게 맞추면 반드시 승리합니다!`
+    ],
+    config: {
+      initialStones,
+      maxTake,
+      mode,
+      firstTurn: 'player'
+    }
+  };
+}
