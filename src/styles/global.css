@@ -1930,5 +1930,191 @@ button:disabled {
   color: var(--ink-secondary);
 }
 
+/* Card Probability Lab (카드 확률 실험실) */
+.cp-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.cp-draw-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+}
+
+.cp-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cp-card {
+  width: 66px;
+  height: 90px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-weight: 900;
+}
+
+.cp-card.is-red {
+  color: #be123c;
+  border-color: #fda4af;
+}
+
+.cp-card.is-black {
+  color: #0f172a;
+}
+
+.cp-card-corner {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.cp-card-suit {
+  font-size: 1.75rem;
+  line-height: 1;
+  margin-top: 8px;
+}
+
+.cp-last-badge {
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.cp-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.cp-row.is-compact {
+  padding: 7px 11px;
+  gap: 4px;
+}
+
+.cp-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.cp-row-nums {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cp-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cp-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.cp-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.cp-bar-fill.is-exp {
+  background: var(--accent-blue);
+}
+
+.cp-bar-fill.is-theory {
+  background: var(--accent-teal);
+}
+
+.cp-formula-note {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.cp-builder-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cp-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.cp-step-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.cp-step-hint {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.cp-btn-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp-calc-box {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-tint-blue);
+  color: var(--accent-blue-dark);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+
 
 

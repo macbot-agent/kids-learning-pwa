@@ -35,13 +35,14 @@ src/
     ├── water-jug/           # 물통 옮겨 담기 (수학/퍼즐)
     ├── lever-balance/       # 지레·모빌 균형 (과학/시뮬레이션)
     ├── knights-tour/        # 기사의 여행 (수학/퍼즐, 5×5 입문~10×10)
+    ├── card-probability/    # 카드 확률 실험실 (수학/시뮬레이션, 미니 덱 + 52장 조합·시뮬레이터)
     ├── thought-dilemma/     # 생각 저울 딜레마 (철학/딜레마, 일상 + 샌델 3부작 + 2단계 Twist)
     └── market-limits/       # 돈으로 살 수 있을까? (철학/가치 분류 보드 + 반대 관점 질문)
 ```
 
 ---
 
-## 3. 활동 모듈 매트릭스 (v0.8 총 7종)
+## 3. 활동 모듈 매트릭스 (v0.9 총 8종)
 
 | 모듈 ID | 과목 | 유형 | 핵심 메커니즘 | 검증·기록 방식 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -50,6 +51,7 @@ src/
 | `water-jug` | 수학 | 퍼즐 | 두 물통 채우기·비우기·붓기 SVG, 출제 + 자동 출제 | BFS 최소 이동 및 해 존재 검증, `solved` |
 | `lever-balance` | 과학 | 시뮬레이션 | 추 배치, `무게 × 거리` 토크 균형, 출제 + 자동 출제 | 백트래킹 해 존재 검증, `solved` |
 | `knights-tour` | 수학 | 퍼즐 | `5×5 입문`~`10×10` L자 이동, 패리티 경고, 3단계 힌트 연동 | 비동기 백트래킹 완주 검증(`✓/✕/?/★`), `solved` |
+| `card-probability` | 수학 | 시뮬레이션 | 미니 덱(10장) 입문, 52장 족보 경우의 수 조립, 100/1,000판 뽑기 실험 | 미니 덱 120조합 전수 검증, `solved` / `explored` |
 | `thought-dilemma` | 철학 | 딜레마 | 일상 6종 + 샌델 3부작 9종, 생각 저울 + 2단계 `조건이 바뀌면?` | 정답 없음, `reflected` / `explored`, `changed_mind` 기록 |
 | `market-limits` | 철학 | 딜레마 | 샌델 *돈으로 살 수 없는 것들* 3팩 12카드 3구역 분류 + 반대 질문 | 정답 없음, `reflected` / `explored`, 구역별 분포 기록 |
 
@@ -69,3 +71,4 @@ src/
 - [ADR-0002: 점수·타이머 비노출 및 3단계 점진적 힌트 원칙](./adr/0002-no-timer-no-score-ux.md)
 - [ADR-0003: ActivityModule 레지스트리, 코드 스플리팅 및 검증 기반 자동 출제](./adr/0003-modular-registry-and-generators.md)
 - [ADR-0004: 샌델 3부작 기반 초등 철학 탐구 설계](./adr/0004-philosophy-sandel-trilogy.md)
+- [ADR-0005: 카드 확률 실험실 설계 — 미니 덱에서 52장 포커까지](./adr/0005-card-probability-lab.md)

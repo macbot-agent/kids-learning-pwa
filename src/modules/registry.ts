@@ -78,5 +78,16 @@ export const ACTIVITY_MODULES: ActivityModule[] = [
     accentColor: '#C05621',
     badgeText: '샌델 철학 · 가치 분류',
     component: lazy(() => import('./market-limits/MarketLimitsActivity'))
+  },
+  {
+    id: 'card-probability',
+    title: '카드 확률 실험실',
+    subtitle: '미니 덱부터 52장 포커까지, 족보 경우의 수를 조립하고 1,000판 뽑기로 확률을 실험해요.',
+    subject: 'math',
+    interactionType: 'simulation',
+    icon: 'card-probability',
+    accentColor: '#BE123C',
+    badgeText: '경우의 수 · 확률 실험',
+    component: lazy(() => import('./card-probability/CardProbabilityActivity'))
   }
 ];

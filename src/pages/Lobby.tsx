@@ -116,6 +116,14 @@ function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
             <circle cx="24" cy="24" r="5" fill="currentColor" />
           </svg>
         );
+      case 'card-probability':
+        return (
+          <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+            <rect x="9" y="10" width="18" height="25" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="2.6" transform="rotate(-8 18 22)" />
+            <rect x="20" y="12" width="18" height="25" rx="3.5" fill="#FFFFFF" stroke="#E11D48" strokeWidth="2.6" transform="rotate(7 29 24)" />
+            <text x="29" y="29" textAnchor="middle" fontSize="13" fontWeight="900" fill="#E11D48">♥</text>
+          </svg>
+        );
     }
   };
 
