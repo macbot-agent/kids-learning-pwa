@@ -77,6 +77,7 @@ export interface ExportPayload {
   intro_seen?: Record<string, boolean>;
   news_entries?: unknown[];
   hint_thoughts?: unknown[];
+  show_tomorrow?: unknown;
 }
 
 export interface ActivityStore {

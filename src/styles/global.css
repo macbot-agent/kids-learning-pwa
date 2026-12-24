@@ -2934,7 +2934,7 @@ button:disabled {
   margin: 0 0 14px;
 }
 .teach-card {
-  background: var(--surface, #fff);
+  background: var(--bg-surface);
   border: 2px solid #2a9d8f55;
   border-radius: 18px;
   padding: 18px;
@@ -2942,4 +2942,4 @@ button:disabled {
 }
 .teach-card-goal { font-size: 1.25rem; font-weight: 700; margin: 8px 0; }
 .teach-card-steps { font-size: 1.1rem; line-height: 1.9; margin: 0; padding-left: 1.4em; }
-.teach-card-win { color: var(--muted, #64748b); margin: 10px 0 0; }
+.teach-card-win { color: var(--ink-muted); margin: 10px 0 0; }

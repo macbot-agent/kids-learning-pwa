@@ -34,6 +34,7 @@ export default function KnightsTourActivity({ store, childLabel, onExit }: Activ
   const [size, setSize] = useState<BoardSize>(7);
   const [path, setPath] = useState<KnightPos[]>([]);
   const [revealedHint, setRevealedHint] = useState(0);
+  const [hintOverlayOn, setHintOverlayOn] = useState(true);
   const [attempts, setAttempts] = useState(1);
   const [undoCount, setUndoCount] = useState(0);
   const [justMovedKey, setJustMovedKey] = useState<string | null>(null);
@@ -78,8 +79,8 @@ export default function KnightsTourActivity({ store, childLabel, onExit }: Activ
   const cur = path.length > 0 ? path[path.length - 1] : null;
   const badParity = useMemo(() => isParityBadStart(size, path), [size, path]);
 
-  const showDegreeHint = revealedHint >= 2;
-  const showVerifyHint = revealedHint >= 3;
+  const showDegreeHint = hintOverlayOn && revealedHint >= 2;
+  const showVerifyHint = hintOverlayOn && revealedHint >= 3;
 
   const pathSig = useMemo(
     () => `${size}|${path.map((p) => `${p.r},${p.c}`).join(';')}`,
@@ -263,10 +264,12 @@ export default function KnightsTourActivity({ store, childLabel, onExit }: Activ
       lastKnightKeyRef.current = null;
       if (incrementAttempts) {
         setAttempts((prev) => prev + 1);
+        setHintOverlayOn(false);
       } else {
         setAttempts(1);
         setUndoCount(0);
         setRevealedHint(0);
+        setHintOverlayOn(true);
       }
       resetDuration();
     },
@@ -627,7 +630,30 @@ export default function KnightsTourActivity({ store, childLabel, onExit }: Activ
           <HintPanel
             hints={hints}
             revealedLevel={revealedHint}
-            onRevealNext={() => setRevealedHint((prev) => Math.min(3, prev + 1))}
+            onRevealNext={() => {
+              setHintOverlayOn(true);
+              setRevealedHint((prev) => Math.min(3, prev + 1));
+            }}
+            extraTip={
+              revealedHint >= 2 ? (
+                <button
+                  type="button"
+                  className="btn-outline touch-target"
+                  style={{
+                    width: '100%',
+                    borderColor: hintOverlayOn ? '#2A9D8F' : undefined,
+                    background: hintOverlayOn ? '#E7F6F3' : undefined,
+                    color: hintOverlayOn ? '#207D72' : undefined
+                  }}
+                  onClick={() => {
+                    soundFeedback.playTap();
+                    setHintOverlayOn((prev) => !prev);
+                  }}
+                >
+                  {hintOverlayOn ? '보드 힌트 켜짐 · 끄기' : '보드 힌트 꺼짐 · 다시 켜기'}
+                </button>
+              ) : undefined
+            }
           />
 
           <section className="side-card">

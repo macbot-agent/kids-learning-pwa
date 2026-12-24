@@ -11,6 +11,7 @@ import {
   loadIntroSeenMap,
   loadNewsEntries
 } from './course';
+import { loadShowTomorrow } from './share';
 
 export const RESULTS_STORAGE_KEY = 'learning_app.results.v1';
 export const CUSTOM_ITEMS_STORAGE_KEY = 'learning_app.custom_items.v1';
@@ -106,6 +107,7 @@ export class LocalActivityStore implements ActivityStore {
     const intro_seen = loadIntroSeenMap(this.storage);
     const news_entries = loadNewsEntries(this.storage);
     const hint_thoughts = loadHintThoughts(this.storage);
+    const show_tomorrow = loadShowTomorrow(this.storage);
     return {
       exported_at: new Date().toISOString(),
       app_version: APP_VERSION,
@@ -115,7 +117,8 @@ export class LocalActivityStore implements ActivityStore {
       course: course as unknown as Record<string, unknown>,
       intro_seen,
       news_entries,
-      hint_thoughts
+      hint_thoughts,
+      show_tomorrow
     };
   }
 }

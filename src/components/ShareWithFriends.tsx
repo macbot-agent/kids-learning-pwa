@@ -28,9 +28,7 @@ export function ShareWithFriends({
   const [teachModuleId, setTeachModuleId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(() => {
     const saved = loadShowTomorrow();
-    return saved && saved.dateKey >= getTomorrowDateKey(new Date(Date.now() - 86400000))
-      ? saved.text
-      : null;
+    return saved && saved.dateKey === getTomorrowDateKey() ? saved.text : null;
   });
 
   useEffect(() => {

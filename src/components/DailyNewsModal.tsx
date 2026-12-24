@@ -107,7 +107,7 @@ export function DailyNewsModal({ onClose, onComplete }: DailyNewsModalProps) {
       <div className="news-modal-card">
         <div className="news-modal-header">
           <div className="rule-badges">
-            <span className="pill pill-teal">1단계 · 오늘의 신문</span>
+            <span className="pill pill-teal">오늘의 신문</span>
             <span className="pill pill-amber">{article.category}</span>
           </div>
           <button
