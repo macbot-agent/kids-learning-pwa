@@ -188,8 +188,6 @@ export function Lobby({
     return map;
   }, [modules]);
 
-  const curriculumModule =
-    moduleMap.get(todayProgress.curriculumModuleId ?? 'water-jug') ?? modules[0];
   const exploreModule =
     moduleMap.get(todayProgress.exploreModuleId ?? 'knights-tour') ?? modules[0];
 
@@ -207,7 +205,7 @@ export function Lobby({
 
   return (
     <div className="app-shell">
-      <TopBar title="생각 놀이터" subtitle="오늘의 코스를 따라 차근차근 생각해요" />
+      <TopBar title="생각 놀이터" subtitle="원하는 것부터 골라서 시작해요" />
 
       <main className="lobby-main">
         {/* 이어하기 배너 (하다 만 코스 단계가 있을 때 맨 위에 표시) */}
@@ -237,19 +235,19 @@ export function Lobby({
             <div>
               <h2>{childLabel}님의 오늘의 코스</h2>
               <p>
-                {todayCompletedCount === 3
-                  ? '오늘 3단계 발자국을 모두 채웠어요! 자유 놀이나 아빠와 함께도 해볼까요?'
-                  : `오늘의 발자국 ${todayCompletedCount} / 3 · 순서대로 하나씩 해보세요.`}
+                {todayCompletedCount === 2
+                  ? '오늘 발자국을 모두 채웠어요! 자유 놀이나 아빠와 함께도 해볼까요?'
+                  : `오늘의 발자국 ${todayCompletedCount} / 2 · 원하는 것부터 눌러도 돼요.`}
               </p>
             </div>
             <div className="course-footprints" aria-label={`오늘 완료 ${todayCompletedCount}단계`}>
-              {[todayProgress.newsDone, todayProgress.curriculumDone, todayProgress.exploreDone].map(
+              {[todayProgress.newsDone, todayProgress.exploreDone].map(
                 (done, idx) => (
                   <span
                     key={idx}
                     className={`footprint-pill ${done ? 'is-done' : ''}`}
                   >
-                    {done ? '👣 완료' : `${idx + 1}단계`}
+                    {done ? '👣 완료' : idx === 0 ? '신문' : '탐구'}
                   </span>
                 )
               )}
@@ -260,7 +258,7 @@ export function Lobby({
             {/* 1단계: 오늘의 신문 */}
             <article className={`course-step-card ${todayProgress.newsDone ? 'is-done' : ''}`}>
               <div className="course-step-top">
-                <span className="course-step-num">1단계 · 오늘의 신문</span>
+                <span className="course-step-num">오늘의 신문</span>
                 <span className={`course-done-badge ${todayProgress.newsDone ? 'is-done' : ''}`}>
                   {todayProgress.newsDone ? '👣 완료' : '인포그래픽 1장'}
                 </span>
@@ -279,32 +277,11 @@ export function Lobby({
               </button>
             </article>
 
-            {/* 2단계: 교과 루틴 (Phase A: 탐구 워밍업 자리) */}
-            <article className={`course-step-card ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
-              <div className="course-step-top">
-                <span className="course-step-num">2단계 · 교과 워밍업</span>
-                <span className={`course-done-badge ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
-                  {todayProgress.curriculumDone ? '👣 완료' : '조작 활동'}
-                </span>
-              </div>
-              <h3>{curriculumModule.title}</h3>
-              <p>{curriculumModule.subtitle}</p>
-              <button
-                type="button"
-                className={`${todayProgress.curriculumDone ? 'btn-secondary' : 'btn-primary'} touch-target course-step-btn`}
-                onClick={() => {
-                  soundFeedback.playTap();
-                  onStartCourseStep('curriculum', curriculumModule.id);
-                }}
-              >
-                {todayProgress.curriculumDone ? '한 번 더 하기' : '시작하기 →'}
-              </button>
-            </article>
 
             {/* 3단계: 탐구 활동 (1탭 교체 가능) */}
             <article className={`course-step-card ${todayProgress.exploreDone ? 'is-done' : ''}`}>
               <div className="course-step-top">
-                <span className="course-step-num">3단계 · 오늘의 탐구</span>
+                <span className="course-step-num">오늘의 탐구</span>
                 <button
                   type="button"
                   className="course-swap-btn touch-target"
@@ -375,7 +352,7 @@ export function Lobby({
                   {day.isAllDone ? '👣' : day.dayOfMonth}
                 </div>
                 <div className="week-node-dots" aria-hidden="true">
-                  {[0, 1, 2].map((dotIdx) => (
+                  {[0, 1].map((dotIdx) => (
                     <span
                       key={dotIdx}
                       className={`week-dot ${day.completedCount > dotIdx ? 'is-filled' : ''}`}

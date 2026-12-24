@@ -53,7 +53,7 @@ export interface WeekDayInfo {
   dayOfMonth: number;
   isToday: boolean;
   isFuture: boolean;
-  completedCount: number; // 0..3
+  completedCount: number; // 0..2 (Phase B 전까지 2단계 코스)
   isAllDone: boolean;
 }
 
@@ -118,9 +118,14 @@ export function createEmptyDayProgress(
   };
 }
 
+/**
+ * Phase B(소인수분해 나무) 전까지 코스는 2단계(오늘의 신문 + 오늘의 탐구)다.
+ * 임시 교과 워밍업이 좋아하는 활동을 가로막지 않게 curriculumDone은 세지 않는다.
+ * 순서는 강제하지 않는다. 어느 단계부터 해도 발자국이 채워진다.
+ */
 export function countCompletedSteps(day?: DayCourseProgress): number {
   if (!day) return 0;
-  return (day.newsDone ? 1 : 0) + (day.curriculumDone ? 1 : 0) + (day.exploreDone ? 1 : 0);
+  return (day.newsDone ? 1 : 0) + (day.exploreDone ? 1 : 0);
 }
 
 /**
@@ -149,7 +154,7 @@ export function getCurrentWeekDays(
       isToday: key === todayKey,
       isFuture: key > todayKey,
       completedCount,
-      isAllDone: completedCount === 3
+      isAllDone: completedCount === 2
     });
   }
   return result;
