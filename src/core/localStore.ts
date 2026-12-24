@@ -5,10 +5,11 @@ import {
   type ActivityStore,
   type ExportPayload
 } from './activity';
+import { loadCourseData, loadIntroSeenMap, loadNewsEntries } from './course';
 
 export const RESULTS_STORAGE_KEY = 'learning_app.results.v1';
 export const CUSTOM_ITEMS_STORAGE_KEY = 'learning_app.custom_items.v1';
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.10.0';
 
 function safeParseArray<T>(raw: string | null): T[] {
   if (!raw) return [];
@@ -96,12 +97,18 @@ export class LocalActivityStore implements ActivityStore {
       this.getResults(),
       this.getCustomItems()
     ]);
+    const course = loadCourseData(this.storage);
+    const intro_seen = loadIntroSeenMap(this.storage);
+    const news_entries = loadNewsEntries(this.storage);
     return {
       exported_at: new Date().toISOString(),
       app_version: APP_VERSION,
       child_label: childLabel,
       results,
-      custom_items
+      custom_items,
+      course: course as unknown as Record<string, unknown>,
+      intro_seen,
+      news_entries
     };
   }
 }

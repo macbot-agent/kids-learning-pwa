@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   SUBJECT_LABELS,
   type ActivityModule,
@@ -6,7 +6,15 @@ import {
   type ModuleIconKey,
   type Subject
 } from '../core/activity';
+import {
+  countCompletedSteps,
+  getCurrentWeekDays,
+  getOrCreateTodayProgress,
+  type CourseStepKey,
+  type CourseStorageData
+} from '../core/course';
 import { soundFeedback } from '../core/sound';
+import { getTodayPilotArticle } from '../components/DailyNewsModal';
 import { ParentExportButton } from '../components/ParentExportButton';
 import { TopBar } from '../components/TopBar';
 
@@ -14,7 +22,10 @@ interface LobbyProps {
   modules: ActivityModule[];
   childLabel: string;
   store: ActivityStore;
+  courseData: CourseStorageData;
   onSelectModule: (moduleId: string) => void;
+  onStartCourseStep: (step: CourseStepKey, moduleId?: string) => void;
+  onChangeTodayExplore: (moduleId: string) => void;
 }
 
 function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
@@ -134,7 +145,54 @@ function ModuleIcon({ icon, color }: { icon: ModuleIconKey; color: string }) {
   );
 }
 
-export function Lobby({ modules, childLabel, store, onSelectModule }: LobbyProps) {
+const WITH_DAD_ITEMS = [
+  {
+    moduleId: 'nim-stones',
+    tag: '2인 교대 대결',
+    title: '바둑돌 님 게임 대결',
+    desc: '아빠와 번갈아 돌을 가져가며 마지막 돌을 노려봐요.'
+  },
+  {
+    moduleId: 'card-probability',
+    tag: '카드 확률 실험',
+    title: '포커 족보 확률 맞히기',
+    desc: '어떤 족보가 더 자주 나올지 내기하고 1,000번 뽑아 확인해요.'
+  },
+  {
+    moduleId: 'balance-scale',
+    tag: '문제 내기',
+    title: '가짜 동전 출제해서 내기',
+    desc: '직접 가짜 동전을 숨겨서 아빠가 맞히는지 시험해 봐요.'
+  }
+] as const;
+
+export function Lobby({
+  modules,
+  childLabel,
+  store,
+  courseData,
+  onSelectModule,
+  onStartCourseStep,
+  onChangeTodayExplore
+}: LobbyProps) {
+  const [swapPickerOpen, setSwapPickerOpen] = useState(false);
+
+  const todayProgress = useMemo(() => getOrCreateTodayProgress(courseData), [courseData]);
+  const todayCompletedCount = countCompletedSteps(todayProgress);
+  const weekDays = useMemo(() => getCurrentWeekDays(courseData), [courseData]);
+  const todayNews = useMemo(() => getTodayPilotArticle(), []);
+
+  const moduleMap = useMemo(() => {
+    const map = new Map<string, ActivityModule>();
+    for (const m of modules) map.set(m.id, m);
+    return map;
+  }, [modules]);
+
+  const curriculumModule =
+    moduleMap.get(todayProgress.curriculumModuleId ?? 'water-jug') ?? modules[0];
+  const exploreModule =
+    moduleMap.get(todayProgress.exploreModuleId ?? 'balance-scale') ?? modules[0];
+
   const groupedBySubject = useMemo(() => {
     const map = new Map<Subject, ActivityModule[]>();
     for (const mod of modules) {
@@ -145,51 +203,254 @@ export function Lobby({ modules, childLabel, store, onSelectModule }: LobbyProps
     return Array.from(map.entries());
   }, [modules]);
 
+  const resume = courseData.resume;
+
   return (
     <div className="app-shell">
-      <TopBar title="생각 놀이터" subtitle="손으로 움직이며 찾는 사고력 활동" />
+      <TopBar title="생각 놀이터" subtitle="오늘의 코스를 따라 차근차근 생각해요" />
 
       <main className="lobby-main">
-        <section className="lobby-hero">
-          <div>
-            <h2>{childLabel}님, 오늘은 어떤 생각을 굴려볼까요?</h2>
-            <p>서두르지 않아도 괜찮아요. 천천히 만져보고 실험하면서 규칙을 찾아보세요.</p>
-          </div>
-          <span className="lobby-badge">가로 화면 · 터치 활동</span>
-        </section>
+        {/* 이어하기 배너 (하다 만 코스 단계가 있을 때 맨 위에 표시) */}
+        {resume && (
+          <section className="resume-banner" aria-label="이어하기">
+            <div>
+              <span className="pill pill-coral">이어하기</span>
+              <strong>{resume.title}</strong>
+              <span className="resume-sub">하던 곳부터 바로 이어서 해볼까요?</span>
+            </div>
+            <button
+              type="button"
+              className="btn-primary touch-target"
+              onClick={() => {
+                soundFeedback.playTap();
+                onStartCourseStep(resume.step, resume.moduleId);
+              }}
+            >
+              이어서 하기 →
+            </button>
+          </section>
+        )}
 
-        {groupedBySubject.map(([subject, subjectModules]) => (
-          <section key={subject} className="subject-section">
-            <h3 className="subject-heading">{SUBJECT_LABELS[subject]}</h3>
-            <div className="module-grid">
-              {subjectModules.map((mod) => (
+        {/* 1. 오늘의 코스 (첫 화면 상단, 가장 크게) */}
+        <section className="course-hero" aria-label="오늘의 코스">
+          <div className="course-hero-header">
+            <div>
+              <h2>{childLabel}님의 오늘의 코스</h2>
+              <p>
+                {todayCompletedCount === 3
+                  ? '오늘 3단계 발자국을 모두 채웠어요! 자유 놀이나 아빠와 함께도 해볼까요?'
+                  : `오늘의 발자국 ${todayCompletedCount} / 3 · 순서대로 하나씩 해보세요.`}
+              </p>
+            </div>
+            <div className="course-footprints" aria-label={`오늘 완료 ${todayCompletedCount}단계`}>
+              {[todayProgress.newsDone, todayProgress.curriculumDone, todayProgress.exploreDone].map(
+                (done, idx) => (
+                  <span
+                    key={idx}
+                    className={`footprint-pill ${done ? 'is-done' : ''}`}
+                  >
+                    {done ? '👣 완료' : `${idx + 1}단계`}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="course-steps-grid">
+            {/* 1단계: 오늘의 신문 */}
+            <article className={`course-step-card ${todayProgress.newsDone ? 'is-done' : ''}`}>
+              <div className="course-step-top">
+                <span className="course-step-num">1단계 · 오늘의 신문</span>
+                <span className={`course-done-badge ${todayProgress.newsDone ? 'is-done' : ''}`}>
+                  {todayProgress.newsDone ? '👣 완료' : '인포그래픽 1장'}
+                </span>
+              </div>
+              <h3>{todayNews.title}</h3>
+              <p>그림과 핵심 숫자 3개를 보고 궁금한 것 1개를 남겨요.</p>
+              <button
+                type="button"
+                className={`${todayProgress.newsDone ? 'btn-secondary' : 'btn-teal'} touch-target course-step-btn`}
+                onClick={() => {
+                  soundFeedback.playTap();
+                  onStartCourseStep('news');
+                }}
+              >
+                {todayProgress.newsDone ? '다시 보기' : '신문 카드 열기 →'}
+              </button>
+            </article>
+
+            {/* 2단계: 교과 루틴 (Phase A: 탐구 워밍업 자리) */}
+            <article className={`course-step-card ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
+              <div className="course-step-top">
+                <span className="course-step-num">2단계 · 교과 워밍업</span>
+                <span className={`course-done-badge ${todayProgress.curriculumDone ? 'is-done' : ''}`}>
+                  {todayProgress.curriculumDone ? '👣 완료' : '조작 활동'}
+                </span>
+              </div>
+              <h3>{curriculumModule.title}</h3>
+              <p>{curriculumModule.subtitle}</p>
+              <button
+                type="button"
+                className={`${todayProgress.curriculumDone ? 'btn-secondary' : 'btn-primary'} touch-target course-step-btn`}
+                onClick={() => {
+                  soundFeedback.playTap();
+                  onStartCourseStep('curriculum', curriculumModule.id);
+                }}
+              >
+                {todayProgress.curriculumDone ? '한 번 더 하기' : '시작하기 →'}
+              </button>
+            </article>
+
+            {/* 3단계: 탐구 활동 (1탭 교체 가능) */}
+            <article className={`course-step-card ${todayProgress.exploreDone ? 'is-done' : ''}`}>
+              <div className="course-step-top">
+                <span className="course-step-num">3단계 · 오늘의 탐구</span>
                 <button
-                  key={mod.id}
                   type="button"
-                  className="module-card touch-target"
-                  style={{ borderColor: `${mod.accentColor}33` }}
+                  className="course-swap-btn touch-target"
                   onClick={() => {
                     soundFeedback.playTap();
-                    onSelectModule(mod.id);
+                    setSwapPickerOpen((prev) => !prev);
                   }}
                 >
-                  <div>
-                    <div className="module-card-top">
-                      <ModuleIcon icon={mod.icon} color={mod.accentColor} />
-                      <span className="module-card-pill">{mod.badgeText}</span>
-                    </div>
-                    <h3>{mod.title}</h3>
-                    <p>{mod.subtitle}</p>
-                  </div>
-                  <div className="module-card-footer" style={{ color: mod.accentColor }}>
-                    <span>활동 시작하기</span>
-                    <span aria-hidden="true">→</span>
-                  </div>
+                  {swapPickerOpen ? '닫기' : '다른 탐구로 바꾸기'}
                 </button>
-              ))}
+              </div>
+              <h3>{exploreModule.title}</h3>
+              <p>{exploreModule.subtitle}</p>
+              <button
+                type="button"
+                className={`${todayProgress.exploreDone ? 'btn-secondary' : 'btn-primary'} touch-target course-step-btn`}
+                onClick={() => {
+                  soundFeedback.playTap();
+                  onStartCourseStep('explore', exploreModule.id);
+                }}
+              >
+                {todayProgress.exploreDone ? '👣 완료 · 다시 하기' : '탐구 시작하기 →'}
+              </button>
+            </article>
+          </div>
+
+          {swapPickerOpen && (
+            <div className="course-swap-drawer" aria-label="오늘의 탐구 모듈 바꾸기">
+              <span className="course-swap-title">오늘 하고 싶은 탐구를 골라보세요</span>
+              <div className="choice-grid">
+                {modules.map((mod) => (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    className={`choice-chip touch-target ${
+                      mod.id === exploreModule.id ? 'is-selected' : ''
+                    }`}
+                    onClick={() => {
+                      soundFeedback.playTap();
+                      onChangeTodayExplore(mod.id);
+                      setSwapPickerOpen(false);
+                    }}
+                  >
+                    {mod.title}
+                  </button>
+                ))}
+              </div>
             </div>
-          </section>
-        ))}
+          )}
+        </section>
+
+        {/* 2. 주간 지도 (점수·연속 출석 압박 없이 걸어온 길만 표시) */}
+        <section className="weekly-map-section" aria-label="주간 지도">
+          <div className="section-head-row">
+            <h3 className="subject-heading">이번 주 걸어온 길</h3>
+            <span className="weekly-map-caption">매일 조금씩 발자국을 남겨요</span>
+          </div>
+          <div className="weekly-map-track">
+            {weekDays.map((day) => (
+              <div
+                key={day.dateKey}
+                className={`week-node ${day.isToday ? 'is-today' : ''} ${
+                  day.isAllDone ? 'is-complete' : day.completedCount > 0 ? 'is-partial' : ''
+                }`}
+              >
+                <span className="week-node-day">{day.weekdayLabel}</span>
+                <div className="week-node-circle" aria-label={`${day.weekdayLabel}요일 ${day.completedCount}단계 완료`}>
+                  {day.isAllDone ? '👣' : day.dayOfMonth}
+                </div>
+                <div className="week-node-dots" aria-hidden="true">
+                  {[0, 1, 2].map((dotIdx) => (
+                    <span
+                      key={dotIdx}
+                      className={`week-dot ${day.completedCount > dotIdx ? 'is-filled' : ''}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. 아빠와 함께 */}
+        <section className="subject-section" aria-label="아빠와 함께">
+          <div className="section-head-row">
+            <h3 className="subject-heading">아빠와 함께</h3>
+            <span className="weekly-map-caption">같이 대결하고, 직접 문제를 내보세요</span>
+          </div>
+          <div className="dad-grid">
+            {WITH_DAD_ITEMS.map((item) => (
+              <button
+                key={item.moduleId}
+                type="button"
+                className="dad-card touch-target"
+                onClick={() => {
+                  soundFeedback.playTap();
+                  onSelectModule(item.moduleId);
+                }}
+              >
+                <span className="pill pill-amber">{item.tag}</span>
+                <h4>{item.title}</h4>
+                <p>{item.desc}</p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. 자유 놀이 (기존 8개 모듈 전체, 잠금 없음) */}
+        <section className="subject-section" aria-label="자유 놀이">
+          <div className="section-head-row">
+            <h3 className="subject-heading">자유 놀이 · 전체 활동</h3>
+            <span className="weekly-map-caption">코스 밖에서도 마음대로 골라 놀 수 있어요</span>
+          </div>
+          {groupedBySubject.map(([subject, subjectModules]) => (
+            <div key={subject} className="free-play-group">
+              <h4 className="free-play-subhead">{SUBJECT_LABELS[subject]}</h4>
+              <div className="module-grid">
+                {subjectModules.map((mod) => (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    className="module-card touch-target"
+                    style={{ borderColor: `${mod.accentColor}33` }}
+                    onClick={() => {
+                      soundFeedback.playTap();
+                      onSelectModule(mod.id);
+                    }}
+                  >
+                    <div>
+                      <div className="module-card-top">
+                        <ModuleIcon icon={mod.icon} color={mod.accentColor} />
+                        <span className="module-card-pill">{mod.badgeText}</span>
+                      </div>
+                      <h3>{mod.title}</h3>
+                      <p>{mod.subtitle}</p>
+                    </div>
+                    <div className="module-card-footer" style={{ color: mod.accentColor }}>
+                      <span>활동 시작하기</span>
+                      <span aria-hidden="true">→</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
 
         {/* 로비 구석 눈에 띄지 않는 부모용 3초 롱프레스 JSON 내보내기 */}
         <ParentExportButton store={store} childLabel={childLabel} />

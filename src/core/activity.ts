@@ -72,6 +72,9 @@ export interface ExportPayload {
   child_label: string;
   results: ActivityResult[];
   custom_items: ActivityItem[];
+  course?: Record<string, unknown>;
+  intro_seen?: Record<string, boolean>;
+  news_entries?: unknown[];
 }
 
 export interface ActivityStore {

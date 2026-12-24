@@ -31,7 +31,7 @@ interface VerifyState {
 }
 
 export default function KnightsTourActivity({ store, childLabel, onExit }: ActivityProps) {
-  const [size, setSize] = useState<BoardSize>(5);
+  const [size, setSize] = useState<BoardSize>(7);
   const [path, setPath] = useState<KnightPos[]>([]);
   const [revealedHint, setRevealedHint] = useState(0);
   const [attempts, setAttempts] = useState(1);
