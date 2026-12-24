@@ -8,6 +8,31 @@ export interface CipherLevel {
   primes: number[];
 }
 
+export interface FactorNode {
+  id: string;
+  value: number;
+  left?: FactorNode;
+  right?: FactorNode;
+}
+
+export interface PositionedFactorNode {
+  id: string;
+  value: number;
+  x: number;
+  y: number;
+  depth: number;
+  isLeaf: boolean;
+  isPrimeLeaf: boolean;
+}
+
+export interface FactorTreeEdge {
+  id: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 export const CIPHER_LEVELS: CipherLevel[] = [
   { level: 1, min: 12, max: 36, factorCount: [2, 3], primes: [2, 3, 5] },
   { level: 2, min: 40, max: 120, factorCount: [3, 4], primes: [2, 3, 5, 7] },
@@ -64,4 +89,124 @@ export function splitBlock(block: number, prime: number): [number, number] | nul
 
 export function isComplete(blocks: number[]): boolean {
   return blocks.length > 1 && blocks.every((b) => isPrime(b));
+}
+
+export function createFactorTree(value: number): FactorNode {
+  return { id: 'n-0', value };
+}
+
+export function getLeafNodes(node: FactorNode): FactorNode[] {
+  if (!node.left && !node.right) return [node];
+  return [
+    ...(node.left ? getLeafNodes(node.left) : []),
+    ...(node.right ? getLeafNodes(node.right) : [])
+  ];
+}
+
+export function getFirstCompositeLeafId(root: FactorNode): string | null {
+  const leaf = getLeafNodes(root).find((n) => !isPrime(n.value));
+  return leaf ? leaf.id : null;
+}
+
+export function isFactorTreeComplete(root: FactorNode): boolean {
+  return isComplete(getLeafNodes(root).map((n) => n.value));
+}
+
+export function splitFactorNode(
+  root: FactorNode,
+  nodeId: string,
+  prime: number
+): FactorNode | null {
+  let changed = false;
+
+  const visit = (node: FactorNode): FactorNode => {
+    if (!node.left && !node.right) {
+      if (node.id !== nodeId) return node;
+      const parts = splitBlock(node.value, prime);
+      if (!parts) return node;
+      changed = true;
+      return {
+        ...node,
+        left: { id: `${node.id}-L`, value: parts[0] },
+        right: { id: `${node.id}-R`, value: parts[1] }
+      };
+    }
+    const nextLeft = node.left ? visit(node.left) : undefined;
+    const nextRight = node.right ? visit(node.right) : undefined;
+    if (nextLeft === node.left && nextRight === node.right) return node;
+    return { ...node, left: nextLeft, right: nextRight };
+  };
+
+  const nextRoot = visit(root);
+  return changed ? nextRoot : null;
+}
+
+/**
+ * 소인수분해 트리를 SVG 좌표로 배치한다.
+ * 리프 노드를 가로로 균등 배치하고 부모 노드는 두 자식의 중앙에 둔다.
+ */
+export function layoutFactorTree(
+  root: FactorNode,
+  width = 760,
+  height = 300
+): { nodes: PositionedFactorNode[]; edges: FactorTreeEdge[] } {
+  const leaves = getLeafNodes(root);
+  const leafIndexMap = new Map<string, number>();
+  leaves.forEach((leaf, idx) => leafIndexMap.set(leaf.id, idx));
+
+  const getMaxDepth = (node: FactorNode, depth: number): number => {
+    if (!node.left && !node.right) return depth;
+    return Math.max(
+      node.left ? getMaxDepth(node.left, depth + 1) : depth,
+      node.right ? getMaxDepth(node.right, depth + 1) : depth
+    );
+  };
+
+  const maxDepth = getMaxDepth(root, 0);
+  const padX = 78;
+  const padY = 46;
+  const usableW = Math.max(1, width - padX * 2);
+  const usableH = Math.max(1, height - padY * 2);
+
+  const nodes: PositionedFactorNode[] = [];
+  const edges: FactorTreeEdge[] = [];
+
+  const place = (node: FactorNode, depth: number): PositionedFactorNode => {
+    const isLeaf = !node.left && !node.right;
+    const y = maxDepth === 0 ? Math.round(height * 0.44) : padY + (depth / maxDepth) * usableH;
+
+    let x: number;
+    if (isLeaf) {
+      const idx = leafIndexMap.get(node.id) ?? 0;
+      x = leaves.length === 1 ? width / 2 : padX + (idx / (leaves.length - 1)) * usableW;
+    } else {
+      const leftPos = node.left ? place(node.left, depth + 1) : null;
+      const rightPos = node.right ? place(node.right, depth + 1) : null;
+      if (leftPos && rightPos) {
+        x = (leftPos.x + rightPos.x) / 2;
+        edges.push(
+          { id: `${node.id}-eL`, x1: x, y1: y, x2: leftPos.x, y2: leftPos.y },
+          { id: `${node.id}-eR`, x1: x, y1: y, x2: rightPos.x, y2: rightPos.y }
+        );
+      } else {
+        const only = leftPos ?? rightPos;
+        x = only ? only.x : width / 2;
+      }
+    }
+
+    const placed: PositionedFactorNode = {
+      id: node.id,
+      value: node.value,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      depth,
+      isLeaf,
+      isPrimeLeaf: isLeaf && isPrime(node.value)
+    };
+    nodes.push(placed);
+    return placed;
+  };
+
+  place(root, 0);
+  return { nodes, edges };
 }
