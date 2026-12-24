@@ -599,74 +599,398 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
 
               <div className="board-card">
                 <div className="scale-stage">
-                  {/* SVG 양팔저울 */}
+                  {/* SVG 양팔저울 (입체 3D 질감 + 중력 연동 수평 접시) */}
                   <div className="scale-svg-wrap">
                     <svg className="scale-svg" viewBox="0 0 800 300" aria-label="양팔저울">
-                      {/* 받침대 */}
-                      <rect x="330" y="254" width="140" height="24" rx="12" fill="#2A6F97" />
-                      <rect x="386" y="96" width="28" height="164" rx="10" fill="#468FAF" />
-                      <circle cx="400" cy="96" r="18" fill="#F4A261" stroke="#FAF8F3" strokeWidth="5" />
+                      <defs>
+                        {/* 바닥 부드러운 그림자 */}
+                        <radialGradient id="scale-floor-shadow" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#1E293B" stopOpacity="0.24" />
+                          <stop offset="65%" stopColor="#1E293B" stopOpacity="0.09" />
+                          <stop offset="100%" stopColor="#1E293B" stopOpacity="0" />
+                        </radialGradient>
 
-                      {/* 회전하는 저울대 + 양쪽 접시 */}
+                        {/* 받침대 & 기둥 금속 질감 */}
+                        <linearGradient id="scale-base-top" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#4F95BC" />
+                          <stop offset="48%" stopColor="#2A6F97" />
+                          <stop offset="100%" stopColor="#1B4D6B" />
+                        </linearGradient>
+                        <linearGradient id="scale-pillar-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#1B4D6B" />
+                          <stop offset="28%" stopColor="#5CA2C6" />
+                          <stop offset="55%" stopColor="#2E77A0" />
+                          <stop offset="85%" stopColor="#1D5373" />
+                          <stop offset="100%" stopColor="#13384E" />
+                        </linearGradient>
+
+                        {/* 황동(브라스) 장식 질감 */}
+                        <linearGradient id="scale-brass-h" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#9A6814" />
+                          <stop offset="30%" stopColor="#F6D57A" />
+                          <stop offset="60%" stopColor="#D99F2B" />
+                          <stop offset="100%" stopColor="#8A5A0C" />
+                        </linearGradient>
+                        <radialGradient id="scale-pivot-grad" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#FFF0B8" />
+                          <stop offset="45%" stopColor="#F4B254" />
+                          <stop offset="82%" stopColor="#C97C1C" />
+                          <stop offset="100%" stopColor="#8C4E08" />
+                        </radialGradient>
+
+                        {/* 저울대 다크 슬레이트 메탈 */}
+                        <linearGradient id="scale-beam-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#475569" />
+                          <stop offset="35%" stopColor="#1E293B" />
+                          <stop offset="100%" stopColor="#0F172A" />
+                        </linearGradient>
+
+                        {/* 왼쪽 골드 접시 입체 그라데이션 */}
+                        <linearGradient id="pan-gold-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#9E6E10" />
+                          <stop offset="100%" stopColor="#D9A334" />
+                        </linearGradient>
+                        <linearGradient id="pan-gold-body" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#FCE08B" />
+                          <stop offset="38%" stopColor="#E9B949" />
+                          <stop offset="78%" stopColor="#C88D1B" />
+                          <stop offset="100%" stopColor="#94620B" />
+                        </linearGradient>
+
+                        {/* 오른쪽 틸 접시 입체 그라데이션 */}
+                        <linearGradient id="pan-teal-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#12554D" />
+                          <stop offset="100%" stopColor="#268A7E" />
+                        </linearGradient>
+                        <linearGradient id="pan-teal-body" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#6CD4C6" />
+                          <stop offset="38%" stopColor="#2A9D8F" />
+                          <stop offset="78%" stopColor="#1E766B" />
+                          <stop offset="100%" stopColor="#124F47" />
+                        </linearGradient>
+
+                        {/* SVG 동전 3D 금화 그라데이션 */}
+                        <radialGradient id="svg-coin-face" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#FFF4BD" />
+                          <stop offset="52%" stopColor="#F5C953" />
+                          <stop offset="100%" stopColor="#C88B14" />
+                        </radialGradient>
+
+                        {/* 눈금판 배경 */}
+                        <linearGradient id="scale-dial-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#FFFDF7" />
+                          <stop offset="100%" stopColor="#EDE5D2" />
+                        </linearGradient>
+
+                        {/* 부드러운 입체 드롭 섀도 */}
+                        <filter id="scale-soft-shadow" x="-15%" y="-15%" width="130%" height="140%">
+                          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#1E293B" floodOpacity="0.18" />
+                        </filter>
+                      </defs>
+
+                      {/* 바닥 그림자 */}
+                      <ellipse cx="400" cy="285" rx="225" ry="12" fill="url(#scale-floor-shadow)" />
+
+                      {/* 상단 균형 눈금판 (아치형 다이얼) */}
+                      <g aria-hidden="true">
+                        <path
+                          d="M352 60 A56 56 0 0 1 448 60 L438 74 A40 40 0 0 0 362 74 Z"
+                          fill="url(#scale-dial-bg)"
+                          stroke="#C8A96A"
+                          strokeWidth="2.5"
+                        />
+                        {/* 눈금선 (-11, -5.5, 0, +5.5, +11) */}
+                        <line x1="364" y1="54" x2="371" y2="62" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                        <line x1="381" y1="44" x2="385" y2="53" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                        <line
+                          x1="400"
+                          y1="38"
+                          x2="400"
+                          y2="52"
+                          stroke={hasWeighedCurrent && lastOutcome === 'balanced' ? '#2A9D8F' : '#B58214'}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+                        <line x1="419" y1="44" x2="415" y2="53" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                        <line x1="436" y1="54" x2="429" y2="62" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      </g>
+
+                      {/* 2단 입체 받침대 + 원통 기둥 */}
+                      <g filter="url(#scale-soft-shadow)">
+                        {/* 하단 넓은 받침판 */}
+                        <rect x="296" y="262" width="208" height="22" rx="11" fill="url(#scale-base-top)" />
+                        <path
+                          d="M308 265 H492"
+                          stroke="rgba(255,255,255,0.35)"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+                        {/* 상단 2단 받침대 */}
+                        <rect x="334" y="246" width="132" height="19" rx="9" fill="url(#scale-base-top)" />
+                        <path
+                          d="M344 249 H456"
+                          stroke="rgba(255,255,255,0.38)"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        {/* 기둥 하단 황동 링 */}
+                        <rect x="377" y="236" width="46" height="12" rx="6" fill="url(#scale-brass-h)" />
+                        {/* 중앙 원통형 기둥 */}
+                        <rect x="385" y="100" width="30" height="140" rx="8" fill="url(#scale-pillar-grad)" />
+                        <rect x="392" y="108" width="5" height="126" rx="2.5" fill="rgba(255,255,255,0.28)" />
+                        {/* 기둥 상단 황동 칼라 */}
+                        <rect x="380" y="108" width="40" height="10" rx="5" fill="url(#scale-brass-h)" />
+                      </g>
+
+                      {/* 회전하는 저울대 + 지침 바늘 + 양쪽 중력 연동 접시 */}
                       <g
                         className="scale-beam-group"
                         style={{ transform: `rotate(${tiltAngle}deg)` }}
                       >
-                        <rect x="145" y="88" width="510" height="16" rx="8" fill="#1E293B" />
-
-                        {/* 왼쪽 줄 & 접시 */}
-                        <line x1="185" y1="104" x2="135" y2="195" stroke="#64748B" strokeWidth="4" />
-                        <line x1="185" y1="104" x2="235" y2="195" stroke="#64748B" strokeWidth="4" />
+                        {/* 상단 균형 지침 바늘 (무거운 쪽으로 기울어짐) */}
                         <path
-                          d="M115 195 Q185 232 255 195 Z"
-                          fill="#E9C46A"
-                          stroke="#C6911E"
-                          strokeWidth="3"
+                          d="M396 90 L400 42 L404 90 Z"
+                          fill={
+                            hasWeighedCurrent && lastOutcome === 'balanced'
+                              ? '#2A9D8F'
+                              : hasWeighedCurrent
+                              ? '#E76F51'
+                              : '#D99F2B'
+                          }
+                          stroke="#7C4D0C"
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
                         />
-                        {leftPan.map((coin, idx) => {
-                          const offsetX = 185 + (idx - (leftPan.length - 1) / 2) * 28;
-                          return (
-                            <g key={coin} transform={`translate(${offsetX}, 178)`}>
-                              <circle r="13" fill="#FFE082" stroke="#B58214" strokeWidth="2.5" />
-                              <text
-                                textAnchor="middle"
-                                dy="4.5"
-                                fontSize="12"
-                                fontWeight="800"
-                                fill="#4A3200"
-                              >
-                                {coin}
-                              </text>
-                            </g>
-                          );
-                        })}
 
-                        {/* 오른쪽 줄 & 접시 */}
-                        <line x1="615" y1="104" x2="565" y2="195" stroke="#64748B" strokeWidth="4" />
-                        <line x1="615" y1="104" x2="665" y2="195" stroke="#64748B" strokeWidth="4" />
-                        <path
-                          d="M545 195 Q615 232 685 195 Z"
-                          fill="#2A9D8F"
-                          stroke="#207D72"
-                          strokeWidth="3"
+                        {/* 테이퍼형 입체 금속 저울대 */}
+                        <g filter="url(#scale-soft-shadow)">
+                          <path
+                            d="M150 92 L386 85 L414 85 L650 92 L650 102 L414 107 L386 107 L150 102 Z"
+                            fill="url(#scale-beam-grad)"
+                          />
+                          {/* 상단 금속 하이라이트 엣지 */}
+                          <path
+                            d="M156 93.5 L386 87.5 L414 87.5 L644 93.5"
+                            fill="none"
+                            stroke="rgba(255,255,255,0.28)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                          {/* 양끝 황동 엔드캡 & 장식 리벳 */}
+                          <rect x="144" y="89" width="14" height="16" rx="5" fill="url(#scale-brass-h)" />
+                          <rect x="642" y="89" width="14" height="16" rx="5" fill="url(#scale-brass-h)" />
+                          <circle cx="352" cy="96" r="3" fill="#F6D57A" />
+                          <circle cx="448" cy="96" r="3" fill="#F6D57A" />
+                          {/* 접시 걸이 고리 */}
+                          <circle cx="185" cy="103" r="6" fill="none" stroke="url(#scale-brass-h)" strokeWidth="3.5" />
+                          <circle cx="615" cy="103" r="6" fill="none" stroke="url(#scale-brass-h)" strokeWidth="3.5" />
+                        </g>
+
+                        {/* 왼쪽 접시 어셈블리 (역회전으로 중력 방향 수평 유지) */}
+                        <g
+                          className="scale-pan-hang"
+                          style={{
+                            transform: `rotate(${-tiltAngle}deg)`,
+                            transformOrigin: '185px 103px'
+                          }}
+                        >
+                          {/* 뒤쪽 지지대 (입체 원근감) */}
+                          <line
+                            x1="185"
+                            y1="108"
+                            x2="185"
+                            y2="192"
+                            stroke="#94A3B8"
+                            strokeWidth="2.5"
+                            strokeDasharray="4 2"
+                            opacity="0.65"
+                          />
+                          {/* 앞쪽 양측 금속 체인/막대 */}
+                          <line x1="185" y1="108" x2="124" y2="202" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+                          <line x1="185" y1="108" x2="246" y2="202" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+                          <line x1="185" y1="108" x2="126" y2="200" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+
+                          {/* 접시 안쪽 뒷면 (동전이 담기는 깊이감) */}
+                          <ellipse
+                            cx="185"
+                            cy="202"
+                            rx="68"
+                            ry="13"
+                            fill="url(#pan-gold-inner)"
+                            stroke="#A87412"
+                            strokeWidth="2"
+                          />
+
+                          {/* 왼쪽 접시 위 3D 입체 동전 (5개 이상은 2단 자동 정렬) */}
+                          {leftPan.map((coin, idx) => {
+                            const isTwoRows = leftPan.length > 4;
+                            const isTopRow = isTwoRows && idx >= 4;
+                            const rowCount = isTwoRows ? (isTopRow ? leftPan.length - 4 : 4) : leftPan.length;
+                            const rowIdx = isTopRow ? idx - 4 : idx;
+                            const offsetX = 185 + (rowIdx - (rowCount - 1) / 2) * 28;
+                            const offsetY = isTopRow ? 171 : 193;
+                            return (
+                              <g key={coin} transform={`translate(${offsetX}, ${offsetY})`}>
+                                <ellipse cx="0" cy="11" rx="12" ry="4" fill="rgba(74, 50, 0, 0.28)" />
+                                <circle cy="3" r="13" fill="#9E6A0C" />
+                                <circle r="13" fill="url(#svg-coin-face)" stroke="#B58214" strokeWidth="1.8" />
+                                <circle
+                                  r="9.8"
+                                  fill="none"
+                                  stroke="rgba(255, 255, 255, 0.55)"
+                                  strokeWidth="1"
+                                  strokeDasharray="2.5 1.5"
+                                />
+                                <text
+                                  textAnchor="middle"
+                                  dy="4.3"
+                                  fontSize="11.5"
+                                  fontWeight="900"
+                                  fill="#4A3200"
+                                >
+                                  {coin}
+                                </text>
+                              </g>
+                            );
+                          })}
+
+                          {/* 왼쪽 접시 앞면 입체 볼 + 광택 */}
+                          <g filter="url(#scale-soft-shadow)">
+                            <path
+                              d="M117 202 C119 242, 251 242, 253 202 A68 13 0 0 1 117 202 Z"
+                              fill="url(#pan-gold-body)"
+                              stroke="#9C6A0C"
+                              strokeWidth="2.5"
+                            />
+                            <path
+                              d="M134 217 Q165 232 206 226"
+                              fill="none"
+                              stroke="rgba(255, 255, 255, 0.45)"
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M117 202 A68 13 0 0 0 253 202"
+                              fill="none"
+                              stroke="#FFF0B8"
+                              strokeWidth="2.2"
+                            />
+                            <circle cx="124" cy="202" r="3.5" fill="#F6D57A" stroke="#8A5A0C" strokeWidth="1.2" />
+                            <circle cx="246" cy="202" r="3.5" fill="#F6D57A" stroke="#8A5A0C" strokeWidth="1.2" />
+                          </g>
+                        </g>
+
+                        {/* 오른쪽 접시 어셈블리 (역회전으로 중력 방향 수평 유지) */}
+                        <g
+                          className="scale-pan-hang"
+                          style={{
+                            transform: `rotate(${-tiltAngle}deg)`,
+                            transformOrigin: '615px 103px'
+                          }}
+                        >
+                          {/* 뒤쪽 지지대 */}
+                          <line
+                            x1="615"
+                            y1="108"
+                            x2="615"
+                            y2="192"
+                            stroke="#94A3B8"
+                            strokeWidth="2.5"
+                            strokeDasharray="4 2"
+                            opacity="0.65"
+                          />
+                          {/* 앞쪽 양측 금속 체인/막대 */}
+                          <line x1="615" y1="108" x2="554" y2="202" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+                          <line x1="615" y1="108" x2="676" y2="202" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
+                          <line x1="615" y1="108" x2="556" y2="200" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+
+                          {/* 접시 안쪽 뒷면 */}
+                          <ellipse
+                            cx="615"
+                            cy="202"
+                            rx="68"
+                            ry="13"
+                            fill="url(#pan-teal-inner)"
+                            stroke="#145A52"
+                            strokeWidth="2"
+                          />
+
+                          {/* 오른쪽 접시 위 3D 입체 동전 (5개 이상은 2단 자동 정렬) */}
+                          {rightPan.map((coin, idx) => {
+                            const isTwoRows = rightPan.length > 4;
+                            const isTopRow = isTwoRows && idx >= 4;
+                            const rowCount = isTwoRows ? (isTopRow ? rightPan.length - 4 : 4) : rightPan.length;
+                            const rowIdx = isTopRow ? idx - 4 : idx;
+                            const offsetX = 615 + (rowIdx - (rowCount - 1) / 2) * 28;
+                            const offsetY = isTopRow ? 171 : 193;
+                            return (
+                              <g key={coin} transform={`translate(${offsetX}, ${offsetY})`}>
+                                <ellipse cx="0" cy="11" rx="12" ry="4" fill="rgba(18, 79, 71, 0.3)" />
+                                <circle cy="3" r="13" fill="#9E6A0C" />
+                                <circle r="13" fill="url(#svg-coin-face)" stroke="#B58214" strokeWidth="1.8" />
+                                <circle
+                                  r="9.8"
+                                  fill="none"
+                                  stroke="rgba(255, 255, 255, 0.55)"
+                                  strokeWidth="1"
+                                  strokeDasharray="2.5 1.5"
+                                />
+                                <text
+                                  textAnchor="middle"
+                                  dy="4.3"
+                                  fontSize="11.5"
+                                  fontWeight="900"
+                                  fill="#4A3200"
+                                >
+                                  {coin}
+                                </text>
+                              </g>
+                            );
+                          })}
+
+                          {/* 오른쪽 접시 앞면 입체 볼 + 광택 */}
+                          <g filter="url(#scale-soft-shadow)">
+                            <path
+                              d="M547 202 C549 242, 681 242, 683 202 A68 13 0 0 1 547 202 Z"
+                              fill="url(#pan-teal-body)"
+                              stroke="#165E56"
+                              strokeWidth="2.5"
+                            />
+                            <path
+                              d="M564 217 Q595 232 636 226"
+                              fill="none"
+                              stroke="rgba(255, 255, 255, 0.38)"
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M547 202 A68 13 0 0 0 683 202"
+                              fill="none"
+                              stroke="#A7EFE6"
+                              strokeWidth="2.2"
+                            />
+                            <circle cx="554" cy="202" r="3.5" fill="#9DE8DF" stroke="#145A52" strokeWidth="1.2" />
+                            <circle cx="676" cy="202" r="3.5" fill="#9DE8DF" stroke="#145A52" strokeWidth="1.2" />
+                          </g>
+                        </g>
+                      </g>
+
+                      {/* 중앙 황동 피벗 축 (저울대 위에 겹쳐 입체 결합감 연출) */}
+                      <g filter="url(#scale-soft-shadow)">
+                        <circle cx="400" cy="96" r="20" fill="url(#scale-pivot-grad)" stroke="#FAF8F3" strokeWidth="3.5" />
+                        <circle cx="400" cy="96" r="12" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" />
+                        <circle
+                          cx="400"
+                          cy="96"
+                          r="6.5"
+                          fill={
+                            hasWeighedCurrent && lastOutcome === 'balanced'
+                              ? '#2A9D8F'
+                              : '#FFF3C4'
+                          }
+                          stroke="#8C4E08"
+                          strokeWidth="1.8"
                         />
-                        {rightPan.map((coin, idx) => {
-                          const offsetX = 615 + (idx - (rightPan.length - 1) / 2) * 28;
-                          return (
-                            <g key={coin} transform={`translate(${offsetX}, 178)`}>
-                              <circle r="13" fill="#FFE082" stroke="#B58214" strokeWidth="2.5" />
-                              <text
-                                textAnchor="middle"
-                                dy="4.5"
-                                fontSize="12"
-                                fontWeight="800"
-                                fill="#4A3200"
-                              >
-                                {coin}
-                              </text>
-                            </g>
-                          );
-                        })}
                       </g>
                     </svg>
                   </div>
@@ -676,7 +1000,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                     <div
                       ref={leftZoneRef}
                       data-testid="left-pan"
-                      className={`pan-box ${
+                      className={`pan-box is-left ${
                         hoverZone === 'left' || selectedCoin !== null ? 'is-drop-target' : ''
                       }`}
                       onClick={(e) => handleZoneTap('left', e)}
@@ -708,7 +1032,7 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                     <div
                       ref={rightZoneRef}
                       data-testid="right-pan"
-                      className={`pan-box ${
+                      className={`pan-box is-right ${
                         hoverZone === 'right' || selectedCoin !== null ? 'is-drop-target' : ''
                       }`}
                       onClick={(e) => handleZoneTap('right', e)}
