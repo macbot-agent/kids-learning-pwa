@@ -258,13 +258,13 @@ export default function WaterJugActivity({ store, childLabel, onExit }: Activity
                 setIsCreatorOpen(true);
               }}
             >
-              + 문제 만들기
+              + 친구에게 낼 문제 만들기
             </button>
           </div>
 
           {isCreatorOpen ? (
             <section className="creator-panel" aria-label="물통 문제 만들기">
-              <h2 style={{ margin: 0 }}>나만의 물통 문제 만들기</h2>
+              <h2 style={{ margin: 0 }}>친구에게 낼 물통 문제 만들기</h2>
               <p className="side-desc">
                 두 물통의 크기와 목표 용량을 정하면 풀 수 있는 문제인지 자동으로 확인해 줘요.
               </p>

@@ -50,15 +50,18 @@ export interface WeekDayInfo {
 /**
  * 요일별 기본 추천 탐구 모듈 (0=일, 1=월, ..., 6=토)
  * 아이가 로비에서 1탭으로 자유롭게 다른 모듈로 바꿀 수 있음
+ * 2026-12-24 실사용: 아이가 스스로 하는 활동이 기사의 여행뿐이라
+ * 당분간 기본 추천을 기사의 여행으로 고정한다. 목표 카드 반응을
+ * 확인한 모듈부터 하나씩 요일 추천에 올린다.
  */
 export const WEEKLY_EXPLORE_DEFAULTS: Record<number, string> = {
-  1: 'balance-scale', // 월: 양팔저울
-  2: 'knights-tour', // 화: 기사의 여행
-  3: 'thought-dilemma', // 수: 생각 저울
-  4: 'water-jug', // 목: 물통 옮겨 담기
-  5: 'card-probability', // 금: 카드 확률 (아빠와 함께)
-  6: 'lever-balance', // 토: 지레 균형
-  0: 'market-limits' // 일: 돈으로 살 수 있을까
+  1: 'knights-tour',
+  2: 'knights-tour',
+  3: 'knights-tour',
+  4: 'knights-tour',
+  5: 'knights-tour',
+  6: 'knights-tour',
+  0: 'knights-tour'
 };
 
 /**

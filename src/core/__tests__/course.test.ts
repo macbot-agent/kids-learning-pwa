@@ -45,7 +45,7 @@ describe('오늘의 코스 · 주간 지도 · 신문 기록 저장소', () => {
     const day = new Date(2026, 11, 24); // 2026-12-24 (목)
     const key = getLocalDateKey(day);
     expect(key).toBe('2026-12-24');
-    expect(getDefaultExploreModuleId(day)).toBe('water-jug');
+    expect(getDefaultExploreModuleId(day)).toBe('knights-tour');
 
     saveCourseResume(
       {

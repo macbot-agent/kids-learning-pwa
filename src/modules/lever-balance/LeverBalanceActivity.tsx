@@ -229,7 +229,7 @@ export default function LeverBalanceActivity({ store, childLabel, onExit }: Acti
 
           {isCreatorOpen ? (
             <section className="creator-panel" aria-label="나만의 지레 모빌 만들기">
-              <h2 style={{ margin: 0 }}>나만의 지레 균형 문제 만들기</h2>
+              <h2 style={{ margin: 0 }}>친구에게 낼 지레 균형 문제 만들기</h2>
               <p className="side-desc">
                 왼쪽 고정 추와 사용할 추를 정하면 수평을 맞출 수 있는 문제인지 자동으로 확인해요.
               </p>

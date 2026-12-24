@@ -1,5 +1,19 @@
 [
   {
+    "id": "pilot-news-00-supermoon",
+    "category": "과학 · 우주",
+    "title": "크리스마스이브에 올해 가장 큰 보름달",
+    "whyImportant": "달은 지구 둘레를 살짝 찌그러진 타원 길로 돌아요. 지구와 가장 가까워지는 때와 보름달이 겹치면 슈퍼문이 돼요.",
+    "facts": [
+      { "icon": "🌕", "value": "35만 6,740km", "label": "오늘 지구와 달 사이 거리, 평소 평균보다 약 2만 7천km 가까워요" },
+      { "icon": "🎄", "value": "239년 만", "label": "12월 24일 보름달 가운데 지구와 가장 가까운 달" },
+      { "icon": "🔭", "value": "8% 크고 16% 밝게", "label": "평균 거리 보름달과 비교한 겉보기 크기와 밝기" }
+    ],
+    "keywords": ["슈퍼문", "근지점", "망(望)", "타원 궤도"],
+    "sourceName": "한국천문연구원·NASA 자료를 전한 2026-12-24 보도",
+    "sourceUrl": "https://n.news.naver.com/mnews/article/023/0004017395"
+  },
+  {
     "id": "pilot-news-01",
     "category": "과학 · 우주",
     "title": "달에 기지를 지으려면 왜 '남극'을 노릴까?",

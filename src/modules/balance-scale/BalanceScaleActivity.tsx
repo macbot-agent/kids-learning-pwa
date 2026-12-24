@@ -451,13 +451,13 @@ export default function BalanceScaleActivity({ store, childLabel, onExit }: Acti
                 setIsCreatorOpen(true);
               }}
             >
-              + 문제 만들기
+              + 친구에게 낼 문제 만들기
             </button>
           </div>
 
           {isCreatorOpen ? (
             <section className="creator-panel" aria-label="양팔저울 문제 만들기">
-              <h2 style={{ margin: 0 }}>나만의 양팔저울 문제 만들기</h2>
+              <h2 style={{ margin: 0 }}>친구에게 낼 양팔저울 문제 만들기</h2>
               <p className="side-desc">
                 동전 개수와 가짜 동전 조건을 정해 저장하면 바로 풀거나 가족에게 문제를 낼 수 있어요.
               </p>
